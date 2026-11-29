@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 SCHEMA = "rapp-seed/1"
 MAX_BYTES = 5_000_000
 ENGINE_SHA256 = "bd55a7f0bcf5efd3f7966ca39bb146da3c25fda9a0b1ce5ba587919d3c3775f4"
-PINNED_INVENTORY_SHA256 = "146170f44f28275deecfa12bb5665f0ac13e5d0df22097bcb47c00a00185bde2"
+PINNED_INVENTORY_SHA256 = "15d9492184a7533720314c31183a55c182b6ea6af49a2274af819814cc2a5853"
 SOURCES = {
     "brainstem": {
         "repo": "kody-w/rapp-installer",
@@ -28,8 +28,8 @@ SOURCES = {
     },
     "rar": {
         "repo": "kody-w/RAR",
-        "ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
-        "commit": "4fa988a479828b177de3ef13838328d6190ff5d2",
+        "ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
+        "commit": "051e7e980a9cd195341d5bd65b90e14bf22380be",
     },
     "rar-pages": {
         "repo": "kody-w/RAR",

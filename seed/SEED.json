@@ -8,8 +8,8 @@
     },
     "rar": {
       "repo": "kody-w/RAR",
-      "ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
-      "commit": "4fa988a479828b177de3ef13838328d6190ff5d2"
+      "ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
+      "commit": "051e7e980a9cd195341d5bd65b90e14bf22380be"
     },
     "rar-pages": {
       "repo": "kody-w/RAR",
@@ -285,15 +285,15 @@
     {
       "path": "rar-builder/build_registry.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "build_registry.py",
-      "sha256": "c9c8cc6aeceaf9836d18d5f97ab1cfa8b11ca3138c890ce0bda6f6fb69fd8441",
-      "bytes": 67253
+      "sha256": "eb1fb9d7dc1f6740caaceb332be980837ff1f9df07faa8bce1a37ec83df76917",
+      "bytes": 67933
     },
     {
       "path": "rar-builder/marketplaces.json",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "marketplaces.json",
       "sha256": "c6b93ca27dab2a97ea17c02fe818839b2fb3fa6446430705f9165f51723fa364",
       "bytes": 1970
@@ -301,23 +301,23 @@
     {
       "path": "rar-builder/rapp_sdk.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "rapp_sdk.py",
-      "sha256": "aff08222649a2cdd655cb72e6ef411e5f1e16dff6dd7b3153f5ec38350df32a2",
-      "bytes": 103942
+      "sha256": "830e197ca21a1cf304e61c7a8f60ebb6c006ffd4b9aac17b09764533056bffdb",
+      "bytes": 107255
     },
     {
       "path": "rar-builder/scripts/build_static_api.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "scripts/build_static_api.py",
-      "sha256": "af78b3029bc553db5190d07df54c76bd00ffbf322a0b38a688b763fcb04c2443",
-      "bytes": 38086
+      "sha256": "c3ee3fffc9a9f3f12ab37452ed5cf338852c84644412e8c801dbe60932a369da",
+      "bytes": 39131
     },
     {
       "path": "rar-builder/scripts/static_api.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "scripts/static_api.py",
       "sha256": "1fed0deacb3eae579bb33e7f5f1e20a0260c68e2a3662054f5006fe7ec136a3c",
       "bytes": 2923
@@ -325,10 +325,10 @@
     {
       "path": "rar-builder/template_agent.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "template_agent.py",
-      "sha256": "0225e8e4274b7df58c939875861e47c793de1688470171dc6f50b67c36fe41fa",
-      "bytes": 5984
+      "sha256": "a8d3be776d11e74120b271c5fe3c6e4eea0fb03286764207a5b9c0706f10fc9c",
+      "bytes": 6259
     },
     {
       "path": "rar-builder/tools/build_agent_pages.py",
@@ -341,7 +341,7 @@
     {
       "path": "rar-builder/tools/stamp_ticket.py",
       "source_repo": "kody-w/RAR",
-      "source_ref": "4fa988a479828b177de3ef13838328d6190ff5d2",
+      "source_ref": "051e7e980a9cd195341d5bd65b90e14bf22380be",
       "source_path": "tools/stamp_ticket.py",
       "sha256": "ff1c054779fde140d7061e73f8104fc0bc197be2ca63418f8354bab2a0c4b8fa",
       "bytes": 5276

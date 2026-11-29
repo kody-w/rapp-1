@@ -934,7 +934,8 @@ def _load_superseded() -> dict:
 
 
 def _is_tombstone_file(py_path) -> bool:
-    if py_path.suffix != ".py":
+    # A card agent (.py.card) retires the same way a plain one does (Article XXIII.3).
+    if py_path.suffix != ".py" and not py_path.name.endswith(".py.card"):
         return False
     head = py_path.read_text(encoding="utf-8", errors="ignore")[:4000]
     return "\nRAR_TOMBSTONE = " in head or head.startswith("RAR_TOMBSTONE = ")
@@ -1097,6 +1098,13 @@ def build_registry():
             manifest["_stack"] = stack_name
             manifest["_stack_vertical"] = stack_vertical
         manifest["_sha256"] = sha256
+        # stacks/agentcard-bundles (status: staging): an .agentcard that carries what this agent needs
+        # (pure-Python wheels, sibling files) so it can run on a phone. Absent for most agents.
+        _ac = Path("stacks/agentcard-bundles/cards") / Path(serialized_path).relative_to("agents").with_suffix(".agentcard") \
+            if serialized_path.startswith("agents/") else None
+        if _ac is not None and _ac.is_file():
+            manifest["_agentcard"] = _ac.as_posix()
+            manifest["_agentcard_sha256"] = compute_sha256(_ac)
         manifest.update(_lifecycle_metadata(
             name=name,
             version=str(manifest.get("version", "")),
