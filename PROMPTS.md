@@ -28,7 +28,7 @@ key. Narrate as you go, show real output, and stop on any red result — a red c
 finding, not something to patch around.
 ```
 
-**Expect:** `22 controlled checks | 22 PASS | 0 FAIL`, a JSON revision identity
+**Expect:** `23 controlled checks | 23 PASS | 0 FAIL`, a JSON revision identity
 for the byte-exact materialized chain head, an estate verdict with zero drift
 findings, and an 11-key frame explained.
 
@@ -165,6 +165,27 @@ first divergence if any vector ever differs; identical bytes are the whole point
 
 **Expect:** a growing implementation where every step ends in a byte-parity proof.
 
+## 8.1 · Build me a Brainstem in my language and prove it
+
+```text
+Clone https://github.com/kody-w/rapp-1 and read conformance/grail/vectors.json: 25 plain
+JSON vectors in lesson order, 1 to 25, that define what a Brainstem answers on /health,
+/version and /chat; conformance/grail/expected.json holds the exact expected answer for each,
+and conformance/grail/fake_model.py is the model. Build a
+Brainstem in <LANGUAGE> that serves those three doors, loads the agents in $AGENTS_PATH
+as tools (a *_agent.py file is a tool; so is any executable that answers describe and
+perform), and talks to the model at $FAKE_TOKEN_URL / $FAKE_MODEL_URL exactly as the
+pinned kernel does. Then prove it: check out kody-w/rapp-installer at the sha in
+conformance/grail/kernel.json and run
+  GRAIL_DIR=<that>/rapp_brainstem python3 conformance/grail/run.py --candidate 'cmd:<how to start mine>'
+I expect 25 of 25 identical. Show me the first DIFF if there is one and fix my code,
+never the kernel. Do not read the kernel's source until the suite tells you where you
+differ; the vectors are the contract.
+```
+
+**Expect:** a Brainstem in your language whose only proof is the shared suite, and a
+report that says `25 of 25 scenarios identical` or names the exact scenario that does not.
+
 ## 9 · Something's red and I want to understand it
 
 ```text
@@ -192,6 +213,24 @@ or a mutable rollback target.
 **Expect:** a content-addressed release, an ordered qualification policy, and a
 cellular deployment plan that can prove pause, quarantine, restore, and exact
 rollback before it receives broad user traffic.
+
+## 11 · Build a portable RAPP Work organization
+
+```text
+In my clone of https://github.com/kody-w/rapp-1, read
+protocols/rapp-work/1/SPEC.md and run python3 work_conformance.py. Stop on any
+red vector. Then run python3 examples/08_work_protocol.py and explain the seven
+registered work kinds. Show why the signed Hive vector refuses rollback and a
+same-sequence fork, why migration is create-only and source-bound, why completed
+migration evidence and key custody are checked before any mutation, and why
+plugins, skills, static APIs, Git/raw paths, and Portable Neurons remain
+non-authoritative inert discovery data. Confirm every frame has exactly the
+frozen eleven RAPP/1 keys.
+```
+
+**Expect:** a signed organization lifecycle bound to authenticated Hive,
+CI/CD, and Deploy evidence without a new envelope, registry-entry type, or
+endpoint.
 
 ---
 

@@ -1,5 +1,9 @@
 # RAPP — the wire that carries agents
 
+<!-- rapp1:network-header:start -->
+[![RAPP/1](https://kody-w.github.io/rapp-hive-public/portfolio/badges/rapp-1.svg)](https://github.com/kody-w/rapp-hive-public/blob/main/portfolio/repos/rapp-1.md) · **New to RAPP?** [Start here: get your Brainstem →](https://github.com/kody-w/rapp-installer#start-here)
+<!-- rapp1:network-header:end -->
+
 > The language is **RAPP**. Its durable programs travel under one wire tag, `rapp/1`, and its
 > executable grammar is the protocol specified by this repository.
 
@@ -32,8 +36,9 @@ You never need to type code to use RAPP. Copy one prompt, paste it into your
 You are my hands — I watch, you type. Clone https://github.com/kody-w/rapp-1 and prove
 RAPP to me end to end: (1) run python3 conformance.py — I expect 22/22 PASS; (2) run
 python3 operations_conformance.py — I expect every RAPP CI/CD and RAPP Deploy vector
-to pass; (3) run python3 realcheck.py — the spec against the live public estate — and
-explain the verdict in plain English; (4) run python3 examples/01_hello_frame.py and
+to pass; (3) run python3 work_conformance.py — I expect every RAPP Work vector to
+pass; (4) run python3 realcheck.py — the spec against the live public estate — and
+explain the verdict in plain English; (5) run python3 examples/01_hello_frame.py and
 walk me through the frame it built, one line per key. Narrate as you go, show real
 output, and stop on any red result — a red check is a finding, not something to patch
 around.
@@ -49,12 +54,13 @@ cd rapp-1
 
 python3 conformance.py     # 22/22 — controlled protocol vectors
 python3 operations_conformance.py  # CI/CD + deployment safety vectors
+python3 work_conformance.py  # organization, Hive high-water, migration, custody
 python3 anchor/materialize_spec.py --check SPEC.md  # current view == verified chain head
 python3 realcheck.py       # the spec run against the REAL committed estate
 python3 examples/01_hello_frame.py   # build and verify your first frame
 ```
 
-`conformance.py` proves the reference implementation against 22 controlled checks. `realcheck.py`
+`conformance.py` proves the reference implementation against 23 controlled checks. `realcheck.py`
 synchronizes the public repos of a live estate and verifies every committed frame: the captured
 2026-08-20 run accepted **46/46 committed frames**, all chain links, and four canonical identity
 records with **0 drift findings**, and a 2026-08-26 re-observation of the grown estate accepted
@@ -70,13 +76,14 @@ in chapter 10.
 | **[`anchor/chain.jsonl`](anchor/chain.jsonl)** | append-only DOGG normative content; integrity is hash-proven and authority is selected by protected canonical-main acceptance |
 | **[`anchor/bootstrap/`](anchor/bootstrap/)** | frozen content-addressed bootstrap profile and exact verifier pin |
 | **[`anchor/frames/`](anchor/frames/)** | immutable-by-name revision frame objects, globally retrievable by durable frame hash |
-| **[`SPEC.md`](SPEC.md)** | byte-exact materialized human view of the current rev-15 chain head — 15 sections, RFC-grounded |
+| **[`SPEC.md`](SPEC.md)** | byte-exact materialized human view of the current rev-18 chain head — 15 sections, RFC-grounded |
 | **[`anchor/`](anchor/README.md)** | chain resolver/materializer, head beacon, kinds, vocabulary, and [DOGG discovery feed](https://github.com/kody-w/rapp-1/commits/main/anchor.atom) |
 | **[`CONSTITUTION.md`](CONSTITUTION.md)** | the rapp/1 Protocol Constitution — the law of change: how the standard, this repo, and its claims may lawfully evolve |
 | **[`FOUNDATION.json`](FOUNDATION.json)** | exact pointer to the canonical public RAPP foundation and philosophy |
 | **[`PHILOSOPHY.md`](PHILOSOPHY.md)** | byte-identical public mirror of the canonical foundation philosophy, never product authority |
-| **[`protocols/`](protocols/README.md)** | RAPP CI/CD and RAPP Deploy — immutable qualification, bounded rollout, and continuous AI health |
+| **[`protocols/`](protocols/README.md)** | RAPP CI/CD, RAPP Deploy, and RAPP Work — immutable qualification, bounded rollout, signed Hive high-water, create-only migration, and custody |
 | **[`conformance/`](conformance/)** | language-neutral known-answer vectors derived from `rapp.py`; how a second implementation claims conformance |
+| **[`conformance/grail/`](conformance/grail/README.md)** | the pinned Grail `/chat` oracle: version-bump gate, in-process port check, and 14-scenario live hub-join probe |
 | **[`ietf/`](ietf/)** | `draft-wildfeuer-rapp-1-00` — the spec rendered as an Internet-Draft (CI refuses a copy that does not render the chain head); an RFC number outlives every platform |
 | **[`MIRRORS.md`](MIRRORS.md)** | where else the standard lives — Software Heritage, Wayback, git mirrors, paper |
 | **[`EXTENDING.md`](EXTENDING.md)** | how to extend RAPP without touching this repo — your own estate, your own signed registry, your own kinds; what still needs a revision |
@@ -85,10 +92,42 @@ in chapter 10.
 | **[`rapp.py`](rapp.py)** | the reference implementation, stdlib only, ~140 lines you are meant to read |
 | **[`conformance.py`](conformance.py)** | test vectors V1–V9; run it, watch it go green |
 | **[`operations_conformance.py`](operations_conformance.py)** | controlled refusal vectors for release, promotion, rollout, health, and rollback |
+| **[`rapp_work.py`](rapp_work.py)** | stdlib reference for the seven closed `rapp-work/1` payload kinds, registry adoption, high-water, migration, receipts, observations, and rollback |
+| **[`work_conformance.py`](work_conformance.py)** | positive and adversarial RAPP Work vectors, including the exact eleven-key wire |
+| **[`rapp_check.py`](rapp_check.py)** | bounded, stdlib-only repository linter for identities, Frames, chains, discovery indexes, and eggs |
 | **[`realcheck.py`](realcheck.py)** | runs RAPP against the live estate's real committed artifacts |
 | **[`REAL-WORLD-REPORT.txt`](REAL-WORLD-REPORT.txt)** | a captured synchronized run of `realcheck.py` — the convergence ledger, generated by code |
-| **`examples/`** | six runnable, tutorial-paced programs from first frame through typed addresses, failure steps, and deterministic eggs |
+| **`examples/`** | runnable, tutorial-paced programs from first frame through typed addresses, failure steps, deterministic eggs, and the RAPP Work lifecycle |
 | **[`book/`](book/README.md)** | *The RAPP Programming Language* — tutorial, workbook, and reference; use the [interactive edition with Copy code and Copy prompt controls](https://kody-w.github.io/rapp-1/book/), [print the complete volume](https://kody-w.github.io/rapp-1/book/print.html), or [download the 6×9 PDF](https://kody-w.github.io/rapp-1/book/the-rapp-programming-language.pdf) |
+
+### Repository Frame discovery
+
+`rapp_check.py` does not require a Frame to live at `frames/<number>.json`.
+Its bounded scan ignores `.git` and symlinks, reads regular JSON files only
+within the RAPP 1 MiB JSON ceiling, and recognizes a nonstandard path only when
+the top-level object has exactly the frozen eleven RAPP/1 Frame keys with
+`spec:"rapp/1"`. Numeric `frames/*.json` stores remain explicit candidates, so
+malformed or duplicate-key entries are findings rather than silent skips.
+
+A producer that wants explicit discovery may place `rapp-frame-index.json`
+beside its Frame files:
+
+```json
+{
+  "schema": "rapp-frame-index/1",
+  "stream_id": "rappid:@owner/agent:<64 lowercase hex>",
+  "frames": ["genesis-frame.json", "publish/publish-frame.json"],
+  "head": {"seq": 1, "frame_hash": "<64 lowercase hex>"}
+}
+```
+
+Index paths are relative, regular, non-symlink JSON files. The index is a
+discovery aid, not an authority or signature claim. The checker threads
+discovered Frames by `stream_id` and `seq`, refuses gaps, duplicate positions,
+forks, mixed indexed/numeric streams, and rollback-shaped indexed heads. A
+signed chain without a caller-supplied trusted signature verifier is reported
+as a `DRIFT` finding with `status:"unverified"` (exit 1), never as signed
+conformance or `CLEAN`.
 
 ## Trust anchor (out-of-band publication, §13.1)
 
@@ -132,7 +171,8 @@ use RAPP/1.
 
 Drop one file into any RAPP brainstem's `agents/` directory (no restart) and it gains a working
 RAPP toolkit — mint compliant rappids, scaffold organism seeds, build/verify frames,
-content-address values, and lint public repos for compliance, all drivable in plain English.
+content-address values, discover additive profiles, and lint public repos for compliance,
+all drivable in plain English.
 Paste this into your brainsurgeon and it installs and proves the toolkit while you watch:
 
 ```text
@@ -184,7 +224,7 @@ The normative shape and refusal rules are in [`SPEC.md` §9.2.1](SPEC.md#921-sea
   SDK Builder agent dropped into a grail brainstem: stand up the engine, hotload the agent, and
   build a real organism by conversation. Every command was run against a live brainstem.
 
-## Planetary production without freezing innovation
+## Planetary production and portable work without freezing innovation
 
 [`RAPP CI/CD`](protocols/rapp-cicd/1/SPEC.md) and
 [`RAPP Deploy`](protocols/rapp-deploy/1/SPEC.md) wrap RAPP/1 with the minimum
@@ -195,6 +235,13 @@ operational invariants needed to protect users:
 - isolated serving and candidate lineages;
 - cellular progressive exposure and automatic containment;
 - continuously expiring AI-health evidence.
+
+[`RAPP Work`](protocols/rapp-work/1/SPEC.md) adds one organization body stream
+with seven registered kinds for discovery-only catalogs, authenticated Hive
+vectors, create-only migration, signed receipts, bounded observations, and
+immutable rollback. Portable Neurons remain inert typed data; Git, raw, and
+static paths remain locators or evidence. The RAPP/1 frame still has exactly
+eleven keys and the only wire door remains `POST /chat`.
 
 The envelopes stay closed, but check names, component kinds, health objectives,
 and resilience controls are policy-defined extension points. New capabilities
