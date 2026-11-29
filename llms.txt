@@ -22,6 +22,8 @@ Start at the beacon, verify the chain, then read the materialized spec. Names li
 - The book: https://kody-w.github.io/rapp-1/book/
 - Source and issues: https://github.com/kody-w/rapp-1
 - Conformance vectors (prove your implementation): https://kody-w.github.io/rapp-1/conformance/vectors.json
+- Grail `/chat` conformance suite: https://github.com/kody-w/rapp-1/tree/main/conformance/grail
+  - Cross-version refusals compare status and members, not human prose; the live `/health` probe validates the agent-list type, not a node's agent names.
 - Internet-Draft rendering: https://kody-w.github.io/rapp-1/ietf/draft-wildfeuer-rapp-1-00.txt
 - Mirrors and archives: https://kody-w.github.io/rapp-1/MIRRORS.md
 - Extending (your own estate, no change to rapp-1 needed): https://kody-w.github.io/rapp-1/EXTENDING.md
@@ -29,8 +31,10 @@ Start at the beacon, verify the chain, then read the materialized spec. Names li
 - RAPP Work (`rapp-work/1`): https://kody-w.github.io/rapp-1/protocols/rapp-work/1/SPEC.md
 - RAPP Work reference: https://kody-w.github.io/rapp-1/rapp_work.py
 - Contributing: https://kody-w.github.io/rapp-1/CONTRIBUTING.md
+- Lessons for AIs (non-normative; read before working on an estate): https://kody-w.github.io/rapp-1/LESSONS.md
 
 ## Discipline
 - The chain is unsigned on purpose; authority is owner-ratified acceptance onto protected main.
 - Pin by frame hash or full commit SHA, never by branch name; raw main is discovery only.
 - Poll the Atom feed for change detection, not the GitHub REST API.
+- Voice-first names: a doubled letter marks the RAPP meaning when spoken. RAPP (two p's) is the platform, DOGG (two g's) the public projection, GODD (two d's) the on-device projection; DOG = DOGG and GOD = GODD. rap, dog and god stay everyday words.

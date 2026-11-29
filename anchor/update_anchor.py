@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append the deterministic rev-16 RAPP/1 specification-chain frame."""
+"""Append the deterministic rev-20 RAPP/1 specification-chain frame."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ INDEX = ANCHOR / "index.json"
 FRAMES = ANCHOR / "frames"
 BOOTSTRAP = ANCHOR / "bootstrap"
 LOCK = ANCHOR / ".update_anchor.lock"
-REVISION = "rev-16"
-PREVIOUS_REVISION = "rev-15"
+REVISION = "rev-20"
+PREVIOUS_REVISION = "rev-19"
 INPUT_PATHS = [
     "SPEC.md",
     "CONSTITUTION.md",
@@ -47,6 +47,11 @@ INPUT_PATHS = [
     "protocols/rapp-deploy/1/schema.json",
     "protocols/rapp-work/1/SPEC.md",
     "protocols/rapp-work/1/schema.json",
+    "protocols/rapp-layer/1/SPEC.md",
+    "protocols/rapp-layer/1/schema.json",
+    "protocols/rapp-trust/1/SPEC.md",
+    "protocols/rapp-trust/1/schema.json",
+    "protocols/lispy/1/SPEC.md",
     "anchor/materialize_spec.py",
     "anchor/bootstrap_verify.py",
     "anchor/update_anchor.py",
@@ -639,6 +644,14 @@ def revision_payload(
         "status": "live",
         "where": "protocols/rapp-work/1/SPEC.md — additive organization, Hive high-water, migration, custody, and rollback",
     }
+    payload["vocabulary"]["rapp-layer"] = {
+        "status": "live",
+        "where": "protocols/rapp-layer/1/SPEC.md — device-local shape chains, pure lens replay, and host gates",
+    }
+    payload["vocabulary"]["rapp-trust"] = {
+        "status": "live",
+        "where": "protocols/rapp-trust/1/SPEC.md — the owner's Brainstem carries a trust score every plugged-in AI wagers on; evidence settles",
+    }
     payload["vocabulary"]["offspring"] = {
         "status": "live",
         "where": "§9.4 typed lineage and PHILOSOPHY.md",
@@ -652,6 +665,22 @@ def revision_payload(
         "where": "§12 and Constitution Article 18 — the rapp/1 verified forms never change; a change is rapp/2",
     }
     rules = [
+        {
+            "t": "fact",
+            "c": (
+                "RAPP Trust proposes three memory kinds on the unchanged frame; "
+                "the owner's Brainstem starts at 100, each plugged-in AI wagers through it before a high-stakes claim, and only "
+                "evidence settles; the computed score binds what the AI may do alone."
+            ),
+        },
+        {
+            "t": "fact",
+            "c": (
+                "RAPP Layer proposes three memory kinds on the unchanged frame; "
+                "the device chain carries its shape, pure lens tiles derive from the "
+                "authorised shape, and only the newest passing host gate authorises a tile."
+            ),
+        },
         {
             "t": "gotcha",
             "c": (
@@ -710,6 +739,29 @@ def revision_payload(
                 "The rapp/1 wire is frozen: §4, §5, §6.1-6.2, §7.1, §7.3, §7.5, §8 and §9.1 "
                 "never change under the rapp/1 token; a change is rapp/2 beside it, and rapp/1 "
                 "artifacts verify forever."
+            ),
+        },
+        {
+            "t": "gotcha",
+            "c": (
+                "rev-17 clarifies without changing the wire: utc digits are ASCII; noncharacters, a "
+                "byte-order mark and UTF-16 input are outside §4; a §4-valid seq such as 2^53 or -0 is "
+                "refused at §7.5 step 1, never before the checklist."
+            ),
+        },
+        {
+            "t": "fact",
+            "c": (
+                "Two conformant packers of one manifest emit byte-identical eggs: every ZIP header field "
+                "is pinned (version needed 20, made by 0x0014, flags 0x0800, attributes 0); a consumer "
+                "accepts any value only in version made by, version needed and the attributes."
+            ),
+        },
+        {
+            "t": "pattern",
+            "c": (
+                "A producer refuses what a consumer refuses: a frame builder or egg packer runs the "
+                "consumer's registry-free checks on its own output and refuses rather than emit or repair."
             ),
         },
     ]

@@ -32,7 +32,8 @@ _MAX_WALK_ENTRIES = 100_000
 _MAX_WALK_DIRS = 10_000
 _MAX_WALK_DEPTH = 32
 _MAX_JSON_FILES = 10_000
-_MAX_JSON_BYTES = 64 * 1024 * 1024
+_COPY_NAME = re.compile(r"^[0-9a-f]{8,64}$")
+_MAX_JSON_BYTES = 256 * 1024 * 1024   # content-addressed copies under versions/ do not count (see below)
 
 
 def _untagged(payload):
@@ -98,7 +99,7 @@ def _read_blob(path, maximum=None):
 
 
 def _strict_json(path):
-    return R._strict_json(_read_blob(path, R.MAX_CANONICAL_BYTES))
+    return R._strict_json(_read_blob(path, R.MAX_JSON_INPUT_BYTES))
 
 
 def _looks_like_frame(blob):
@@ -152,11 +153,6 @@ def _safe_index_path(root, index_path, member):
 
 
 def _assess_frame(frame, head, signature_verifier):
-    if frame.get("sig") is not None:
-        try:
-            R.parse_detached_jws(frame["sig"])
-        except (TypeError, ValueError) as exc:
-            return "invalid", "6", str(exc)
     try:
         ok, step, why = R.verify_frame(
             frame,
@@ -324,7 +320,7 @@ def check_repo(root, signature_verifier=None):
         rel = os.path.relpath(path, root)
         blob = None
         try:
-            blob = _read_blob(path, R.MAX_CANONICAL_BYTES)
+            blob = _read_blob(path, R.MAX_JSON_INPUT_BYTES)
             value = R._strict_json(blob)
         except Exception as exc:
             candidate = is_required or (
@@ -350,12 +346,32 @@ def check_repo(root, signature_verifier=None):
     for path in sorted(required):
         consider(path, True)
 
+    # Content-addressed copies (Git's object rule): a JSON file under a `versions/` directory whose name is
+    # the start of its own SHA-256 is an immutable snapshot, not a RAPP/1 artifact. It is confirmed by hashing
+    # its bytes, never parsed, and never counted against the discovery budget, so append-only history adds no
+    # bound. A name that does not match its bytes is parsed like any other file.
+    copies, skip = 0, set()
+    for path in json_paths:
+        stem, rel_parts = os.path.basename(path)[:-5], os.path.relpath(path, root).split(os.sep)
+        if "versions" in rel_parts[:-1] and _COPY_NAME.fullmatch(stem):
+            try:
+                with open(path, "rb") as fh:
+                    digest = hashlib.sha256(fh.read()).hexdigest()
+            except OSError:
+                continue
+            if digest.startswith(stem):
+                copies += 1
+                skip.add(path)
+    if copies:
+        evidence.append({"artifact": ".", "ok": f"{copies} content-addressed copies under versions/ confirmed by hash, not parsed"})
+
     # Bounded exact-shape discovery finds Frames regardless of filename/layout.
     count = total = 0
     for path in (
         p
         for p in json_paths
         if p not in required
+        and p not in skip
         and os.path.basename(p) not in ("rappid.json", _INDEX_NAME)
     ):
         try:
@@ -549,15 +565,33 @@ def check_repo(root, signature_verifier=None):
                 }
             )
 
-    # Eggs retain existing behavior, but only regular, non-symlink files reach here.
+    # Eggs: §9.3 steps (0)-(2) always, §10 only with a trusted verifier (as for frames).
+    # Only regular, non-symlink files reach here.
     for path in egg_paths:
         has_artifact = True
         rel = os.path.relpath(path, root)
         try:
             blob = _read_blob(path)
-            ok, step, why = R.verify_egg(blob)
+            ok, step, why = R.verify_egg(blob, signature_verifier=signature_verifier)
             if ok:
                 evidence.append({"artifact": rel, "ok": "egg conforms to §9 (rapp/1-egg)"})
+            elif signature_verifier is None and R.verify_egg_static(blob)[0]:
+                # Steps (0)-(2) pass, sub-eggs included, so what failed is §10 verification of a
+                # signature on the egg or on a sub-egg it packs, which needs a trusted verifier.
+                evidence.append(
+                    {
+                        "artifact": rel,
+                        "ok": "rapp/1-egg passes §9.3 steps (0)-(2)",
+                        "status": "unverified",
+                    }
+                )
+                finding(
+                    rel,
+                    "§10 signature verification unavailable",
+                    "egg signature was not checked because no trusted "
+                    "verifier/anchor was supplied",
+                    status="unverified",
+                )
             else:
                 try:
                     manifest, _ = R.read_egg(blob)

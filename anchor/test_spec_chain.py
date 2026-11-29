@@ -30,6 +30,9 @@ SPEC = ROOT / "SPEC.md"
 REPLACED_DRAFT_FRAME_HASH = (
     "aa9af1c34eefab67d08c6fe814206d635d6a20f48a3ebbe30d0724b218d0afd9"
 )
+REPLACED_REV18_DRAFT_FRAME_HASH = (
+    "a1473f18ecf056dd98c6dfb13e7b61efc36e0bbaeeb57b2ae69aaf00f84ca042"
+)
 HISTORICAL_LINE_SHA256 = (
     "dd11f0775259cb92a2d1f02034c8dc076510b4470a9e9720cb5225802fa8dd4b",
     "a3fdef2b31d2168396ddf534ff87b7578842354e5232a2b95a77cef5cbd23ced",
@@ -46,6 +49,11 @@ HISTORICAL_LINE_SHA256 = (
     "e9877cd1f1fe9e9c657065e7c06fc5a5cac1befa6d1ef903de4e7c0dfa1bbe88",
     "329390a26d0f270afb3357420d919c6046c8d47ace80c590ccac5371eec061e7",
     "f168e0e37d845c63f2a12f842b486f20c5abfc9236263c8cf2aad53928f72acb",
+    "60b799424fe5b3384afa0bb8a146b8711ca963e714b469cf15d80cf3a6d6c726",
+    "f5bb5c4b21a35ba664ef7d61ddd5b235fa8fea919d017932d908d3de34f4fc2f",
+    "5da7f60d277d458b5800c57a915a5fa50f33d4e3860182afbaf2cd7ade821c75",
+    "bbe9c0004a12943c49d37ce125db6108e662ad27ed470295ba9bc00e9b440da5",
+    "21e43a69c6bbca60f124b3c705d6f2f2a261aee8c1eaaa8789da27ad6b5067f9",
 )
 
 
@@ -110,30 +118,34 @@ class SpecChainTests(unittest.TestCase):
             M.verify_chain(chain_octets)
 
     def test_historical_lines_are_byte_exact(self) -> None:
-        self.assertEqual(len(self.lines), 17)
-        actual = tuple(hashlib.sha256(line).hexdigest() for line in self.lines[:15])
+        self.assertEqual(len(self.lines), 21)
+        actual = tuple(hashlib.sha256(line).hexdigest() for line in self.lines[:20])
         self.assertEqual(actual, HISTORICAL_LINE_SHA256)
         for line, frame in zip(self.lines, self.frames):
             object_path = (
                 ROOT / "anchor" / "frames" / f"{frame['frame_hash']}.json"
             )
             self.assertEqual(object_path.read_bytes(), line[:-1])
-        self.assertNotIn(
+        for replaced in (
             REPLACED_DRAFT_FRAME_HASH,
-            {frame["frame_hash"] for frame in self.frames},
-        )
-        self.assertFalse(
-            (
-                ROOT
-                / "anchor"
-                / "frames"
-                / f"{REPLACED_DRAFT_FRAME_HASH}.json"
-            ).exists()
-        )
+            REPLACED_REV18_DRAFT_FRAME_HASH,
+        ):
+            self.assertNotIn(
+                replaced,
+                {frame["frame_hash"] for frame in self.frames},
+            )
+            self.assertFalse(
+                (
+                    ROOT
+                    / "anchor"
+                    / "frames"
+                    / f"{replaced}.json"
+                ).exists()
+            )
 
     def test_full_chain_head_and_beacon_verify(self) -> None:
-        self.assertEqual(self.head["seq"], 16)
-        self.assertEqual(self.head["payload"]["revision"], "rev-16")
+        self.assertEqual(self.head["seq"], 20)
+        self.assertEqual(self.head["payload"]["revision"], "rev-20")
         self.assertIn("wire-freeze", self.head["payload"]["vocabulary"])
         self.assertEqual(self.head["kind"], "body.pulse")
         self.assertEqual(set(self.head), R.FRAME_KEYS)
@@ -157,8 +169,8 @@ class SpecChainTests(unittest.TestCase):
     def test_resolution_by_every_identifier(self) -> None:
         selectors = [
             {},
-            {"revision": "rev-16"},
-            {"seq": 16},
+            {"revision": "rev-20"},
+            {"seq": 20},
             {"frame_hash": self.head["frame_hash"]},
             {"payload_hash": self.head["payload_hash"]},
         ]
@@ -556,14 +568,14 @@ class SpecChainTests(unittest.TestCase):
         )
 
         duplicate_revision_payload = copy.deepcopy(self.head["payload"])
-        duplicate_revision_payload["previous_revision"] = "rev-16"
+        duplicate_revision_payload["previous_revision"] = "rev-20"
         duplicate_revision_payload["previous_normative_sha256"] = self.head[
             "payload"
         ]["normative_sha256"]
         duplicate_revision = R.build_frame(
             "body.pulse",
             self.head["stream_id"],
-            17,
+            21,
             self.head["utc"],
             duplicate_revision_payload,
             self.head["payload_hash"],
@@ -574,15 +586,15 @@ class SpecChainTests(unittest.TestCase):
         )
 
         fork_payload = copy.deepcopy(self.head["payload"])
-        fork_payload["revision"] = "rev-16"
-        fork_payload["previous_revision"] = "rev-15"
+        fork_payload["revision"] = "rev-20"
+        fork_payload["previous_revision"] = "rev-19"
         fork_payload["previous_normative_sha256"] = self.frames[-2]["payload"][
             "normative_sha256"
         ]
         fork = R.build_frame(
             "body.pulse",
             self.head["stream_id"],
-            16,
+            20,
             self.head["utc"],
             fork_payload,
             self.frames[-2]["payload_hash"],
@@ -595,7 +607,7 @@ class SpecChainTests(unittest.TestCase):
         frame = R.build_frame(
             "body.pulse",
             self.head["stream_id"],
-            17,
+            21,
             self.head["utc"],
             payload,
             self.head["payload_hash"],
@@ -607,23 +619,23 @@ class SpecChainTests(unittest.TestCase):
 
     def test_stale_competing_append_must_rebase(self) -> None:
         payload = copy.deepcopy(self.head["payload"])
-        payload["revision"] = "rev-16"
-        payload["previous_revision"] = "rev-15"
-        payload["previous_normative_sha256"] = self.head["payload"][
+        payload["revision"] = "rev-20"
+        payload["previous_revision"] = "rev-19"
+        payload["previous_normative_sha256"] = self.frames[-2]["payload"][
             "normative_sha256"
         ]
         payload["rules"].append(
-            {"t": "fact", "c": "Competing rev-16 test frame."}
+            {"t": "fact", "c": "Competing rev-20 test frame."}
         )
         competing = R.build_frame(
             "body.pulse",
             self.head["stream_id"],
-            16,
+            20,
             self.head["utc"],
             payload,
             self.frames[-2]["payload_hash"],
         )
-        competing_chain = self.appended(competing, b"".join(self.lines[:16]))
+        competing_chain = self.appended(competing, b"".join(self.lines[:20]))
         with self.assertRaisesRegex(SystemExit, "stale or competing"):
             U.select_chain_base(
                 competing_chain,
