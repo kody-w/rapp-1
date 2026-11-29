@@ -459,5 +459,26 @@ class TestAgentSdkParity(unittest.TestCase):
             A.Hb("rapp/1:particle", b"")
 
 
+class CyclicInputIsRefused(unittest.TestCase):
+    """§4: a value that contains itself is not I-JSON; canonical refuses it like any other
+    non-I-JSON value (ValueError), never with an uncontrolled RecursionError."""
+
+    def test_self_referencing_object_and_list_are_refused(self):
+        obj = {}
+        obj["a"] = obj
+        arr = []
+        arr.append(arr)
+        deep = {"x": [{"y": None}]}
+        deep["x"][0]["y"] = deep
+        for value in (obj, arr, deep):
+            with self.assertRaisesRegex(ValueError, "cycle"):
+                R.canonical(value)
+
+    def test_shared_acyclic_value_still_canonicalizes(self):
+        shared = {"k": [1, 2]}
+        self.assertEqual(R.canonical({"a": shared, "b": shared, "c": [shared, shared]}),
+                         '{"a":{"k":[1,2]},"b":{"k":[1,2]},"c":[{"k":[1,2]},{"k":[1,2]}]}')
+
+
 if __name__ == "__main__":
     unittest.main()
