@@ -202,8 +202,20 @@ def _spki_ok(spki_der):
     return False
 
 
-def canonical(v):
+def canonical(v, _open=None):
     """RFC 8785 JCS over the §4 I-JSON domain. Returns the canonical form as a str (encode as UTF-8)."""
+    if isinstance(v, (list, dict)):
+        # A JSON text is a tree: a container that holds itself is not I-JSON. Refuse it the
+        # same way as any other non-I-JSON value instead of recursing until RecursionError.
+        # Only containers on the current path count, so a shared (acyclic) value still passes.
+        _open = set() if _open is None else _open
+        if id(v) in _open:
+            raise ValueError("non-I-JSON value: a list or object that contains itself (cycle)")
+        _open.add(id(v))
+        try:
+            return _canonical_container(v, _open)
+        finally:
+            _open.discard(id(v))
     if v is None or isinstance(v, bool):
         return json.dumps(v)
     if isinstance(v, int):
@@ -222,8 +234,12 @@ def canonical(v):
         return _number_to_string(v)
     if isinstance(v, str):
         return _ijson_string(v)
+    raise ValueError(f"non-I-JSON value: {type(v)}")
+
+
+def _canonical_container(v, _open):
     if isinstance(v, list):
-        return "[" + ",".join(canonical(x) for x in v) + "]"
+        return "[" + ",".join(canonical(x, _open) for x in v) + "]"
     if isinstance(v, dict):
         if not all(isinstance(k, str) for k in v):
             raise ValueError("member names must be strings")
@@ -232,10 +248,8 @@ def canonical(v):
         keys = sorted(v.keys(), key=lambda k: k.encode("utf-16-be", "surrogatepass"))
         if len(keys) != len(set(keys)):
             raise ValueError("duplicate keys")
-        return "{" + ",".join(_ijson_string(k) + ":" + canonical(v[k]) for k in keys) + "}"
+        return "{" + ",".join(_ijson_string(k) + ":" + canonical(v[k], _open) for k in keys) + "}"
     raise ValueError(f"non-I-JSON value: {type(v)}")
-
-
 def H(space, v):
     if not (isinstance(space, str) and space in _H_SPACES):
         raise ValueError(f"§5: H (a value hash) is used only with the tags {sorted(_H_SPACES)}; refused {space!r}")
