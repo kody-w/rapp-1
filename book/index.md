@@ -8,7 +8,7 @@ description: A tutorial, programming workbook, and reference manual for verifiab
 ---
 
 <section class="book-title-sheet" aria-label="Book title page">
-  <p class="book-title-kicker">RAPP rev-5 · book edition</p>
+  <p class="book-title-kicker">RAPP rev-7 · book edition</p>
   <p class="book-title-words">The RAPP <span>Programming</span> Language</p>
   <div class="book-title-glyph" aria-hidden="true">R/1</div>
   <p class="book-title-subtitle">A tutorial, programming workbook, and reference manual for
@@ -89,6 +89,8 @@ python3 examples/06_pack_an_egg.py
 python3 conformance.py
 ```
 
-The implementation is deliberately small enough to read beside the prose. `SPEC.md` is normative;
-this book explains it; `rapp.py` makes the core executable; `conformance.py` makes selected claims
-falsifiable.
+The implementation is deliberately small enough to read beside the prose. The
+owner-selected, hash-verified `anchor/chain.jsonl` carries normative revision
+content; `SPEC.md` is its current byte-exact materialized view; this book
+explains it; `rapp.py` makes the core executable; `conformance.py` makes
+selected claims falsifiable.

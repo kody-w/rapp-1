@@ -19,14 +19,17 @@ Paste into your brainsurgeon:
 
 ```text
 You are my hands — I watch, you type. Clone https://github.com/kody-w/rapp-1 and prove
-RAPP to me end to end: (1) run python3 conformance.py — I expect 16/16 PASS; (2) run
-python3 realcheck.py — the spec against the live public estate — and explain the verdict
-in plain English; (3) run python3 examples/01_hello_frame.py and walk me through the
-frame it built, one line per key. Narrate as you go, show real output, and stop on any
-red result — a red check is a finding, not something to patch around.
+RAPP to me end to end: (1) run python3 conformance.py — I expect every check to PASS; (2) run
+python3 anchor/materialize_spec.py --check SPEC.md and show that the checked-in view
+matches the verified specification-chain head; (3) run python3 realcheck.py — the spec
+against the live public estate — and explain the verdict in plain English; (4) run
+python3 examples/01_hello_frame.py and walk me through the frame it built, one line per
+key. Narrate as you go, show real output, and stop on any red result — a red check is a
+finding, not something to patch around.
 ```
 
-**Expect:** `16 controlled checks | 16 PASS | 0 FAIL`, an estate verdict with zero drift
+**Expect:** `23 controlled checks | 23 PASS | 0 FAIL`, a JSON revision identity
+for the byte-exact materialized chain head, an estate verdict with zero drift
 findings, and an 11-key frame explained.
 
 ## 2 · Build me a verifiable chain
@@ -40,6 +43,24 @@ verification step (§7.5) refuses and why.
 ```
 
 **Expect:** a green chain, then a deliberate refusal at step 2 or 4 with the reason.
+
+## 2.1 · Resolve a protocol revision by its durable identity
+
+```text
+In my clone of https://github.com/kody-w/rapp-1, read anchor/README.md and use
+anchor/materialize_spec.py to verify the full DOGG specification chain. Show me
+the head frame hash and payload hash, resolve that same revision by head, rev
+label, seq, frame hash, and payload hash, and prove every lookup materializes
+byte-identical SPEC.md. Explain why the frame hash is the durable revision
+identity, orient.json is only a beacon, and the Atom feed and mutable main URLs
+are discovery only. Separate hash-proven integrity from authority: until an
+authenticated checkpoint exists, owner-ratified acceptance onto protected
+canonical main selects the chain. Do not claim the unsigned chain is
+authenticated.
+```
+
+**Expect:** five lookups resolving one verified frame and one byte-identical
+normative Markdown file.
 
 ## 3 · Mint my identity the lawful way
 
@@ -64,6 +85,23 @@ show me verify_egg refusing with the exact failing step.
 ```
 
 **Expect:** byte-identical eggs across two packs, then a §5 content-hash refusal.
+
+## 4.1 · Seal restricted bytecode for a public mirror
+
+```text
+Read RAPP/1 SPEC.md §9.2.1 and package my compiled artifact as a `sealed`
+rapp/1-egg. Use a fresh random 256-bit DEK and 12-byte AES-GCM nonce, bind the
+canonical sealed descriptor as AAD, require a signed manifest, and publish only
+ciphertext plus the manifest. Pin any GitHub Raw URL to a commit SHA. Do not put
+the DEK, password, master key, plaintext, or raw entitlement token in the egg,
+URL, logs, or source. Use the existing POST /chat wire for a scoped key-service
+organism to return only a recipient-wrapped DEK. Prove the egg passes
+verify_egg, then mutate ciphertext length, AAD hash, and add a plaintext file
+and show each is refused.
+```
+
+**Expect:** a signed `variant:"sealed"` egg whose public bytes contain only
+`ciphertext.bin`, followed by three deliberate §9.2 refusals.
 
 ## 5 · Install the RAPP toolkit into my brainstem
 
@@ -127,6 +165,27 @@ first divergence if any vector ever differs; identical bytes are the whole point
 
 **Expect:** a growing implementation where every step ends in a byte-parity proof.
 
+## 8.1 · Build me a Brainstem in my language and prove it
+
+```text
+Clone https://github.com/kody-w/rapp-1 and read conformance/grail/vectors.json: 25 plain
+JSON vectors in lesson order, 1 to 25, that define what a Brainstem answers on /health,
+/version and /chat; conformance/grail/expected.json holds the exact expected answer for each,
+and conformance/grail/fake_model.py is the model. Build a
+Brainstem in <LANGUAGE> that serves those three doors, loads the agents in $AGENTS_PATH
+as tools (a *_agent.py file is a tool; so is any executable that answers describe and
+perform), and talks to the model at $FAKE_TOKEN_URL / $FAKE_MODEL_URL exactly as the
+pinned kernel does. Then prove it: check out kody-w/rapp-installer at the sha in
+conformance/grail/kernel.json and run
+  GRAIL_DIR=<that>/rapp_brainstem python3 conformance/grail/run.py --candidate 'cmd:<how to start mine>'
+I expect 25 of 25 identical. Show me the first DIFF if there is one and fix my code,
+never the kernel. Do not read the kernel's source until the suite tells you where you
+differ; the vectors are the contract.
+```
+
+**Expect:** a Brainstem in your language whose only proof is the shared suite, and a
+report that says `25 of 25 scenarios identical` or names the exact scenario that does not.
+
 ## 9 · Something's red and I want to understand it
 
 ```text
@@ -137,6 +196,41 @@ that refusal prevents. RAPP treats a red check as the system working — show me
 ```
 
 **Expect:** a guided tour of every refusal in the failure atlas.
+
+## 10 · Qualify and deploy an AI without changing it under users
+
+```text
+In my clone of https://github.com/kody-w/rapp-1, read protocols/README.md,
+protocols/rapp-cicd/1/SPEC.md, and protocols/rapp-deploy/1/SPEC.md. Run
+python3 operations_conformance.py and stop if any vector is red. Then copy the
+three files under protocols/examples/ for my release, replacing fixture values
+with measured source, artifact, Grail, topology, state, data-policy, and health
+values. Validate each file with rapp_cicd.py or rapp_deploy.py. Do not allow
+in-place serving mutation, skipped stages, stale evidence, silent degradation,
+or a mutable rollback target.
+```
+
+**Expect:** a content-addressed release, an ordered qualification policy, and a
+cellular deployment plan that can prove pause, quarantine, restore, and exact
+rollback before it receives broad user traffic.
+
+## 11 · Build a portable RAPP Work organization
+
+```text
+In my clone of https://github.com/kody-w/rapp-1, read
+protocols/rapp-work/1/SPEC.md and run python3 work_conformance.py. Stop on any
+red vector. Then run python3 examples/08_work_protocol.py and explain the seven
+registered work kinds. Show why the signed Hive vector refuses rollback and a
+same-sequence fork, why migration is create-only and source-bound, why completed
+migration evidence and key custody are checked before any mutation, and why
+plugins, skills, static APIs, Git/raw paths, and Portable Neurons remain
+non-authoritative inert discovery data. Confirm every frame has exactly the
+frozen eleven RAPP/1 keys.
+```
+
+**Expect:** a signed organization lifecycle bound to authenticated Hive,
+CI/CD, and Deploy evidence without a new envelope, registry-entry type, or
+endpoint.
 
 ---
 

@@ -4,7 +4,7 @@ title: RAPP Reference Manual
 book_label: Appendix A
 book_progress: 92
 book_order: 120
-description: Terse implementation reference for RAPP rev-5
+description: Terse implementation reference for RAPP rev-7
 ---
 
 [← Chapter 11: Implementing the Language](11-implementing-rapp.md) ·
@@ -84,22 +84,25 @@ current form citing the sealed head → old frames retained under `legacy/` (sea
 ## A.5 The Wire (§8)
 
 - `POST /chat` with `{user_input, session_id?, conversation_history?}` →
-  `{response, agent_logs, session_id}`. Only `user_input` is required.
-- Errors typed: `422` malformed request, `401` needs token; frame rejection returns the failing
-  verify step.
-- Idempotency key on frame-appending ops; replay returns the same result (natural from
-  content addressing).
+  at least `{response, agent_logs, session_id}`. Only `user_input` is required; `agent_logs` is a
+  newline-separated string, and consumers ignore unrecognized response members.
+- Malformed request: HTTP `400`, exactly `{"error": string}`. The message is human-readable but not
+  frozen across Grail bug-fix releases.
+- The pinned Grail and `conformance/grail/` are the executable reference: 25 full scenarios, with a
+  14-scenario no-model HTTP probe.
 - Streams: rappid = biography (`prev_wave` null, sig optional); `net:*` = swarm (`prev_wave`
   chains waves, sig REQUIRED).
-- Tiers (local / cloud / studio) share the identical shape; only `RAPP_BRAINSTEM_URL` differs.
+- Tiers (local / cloud / studio) share the same contract; only `RAPP_BRAINSTEM_URL` differs.
 
 ## A.6 The Egg (§9)
 
 - Exact seven-member manifest:
   `{schema,variant,rappid,created_utc,contents,payload,sig}`.
 - JSON containers: `session`, `invite`; serialized as `canonical(manifest)`, `contents:[]`.
-- Deterministic stored-ZIP containers: `organism`, `rapplication`, `neighborhood`, `estate`;
+- Deterministic stored-ZIP containers: `organism`, `rapplication`, `neighborhood`, `estate`, `sealed`;
   `manifest.json` first, then all files in UTF-8 path order, fixed timestamps, no extra fields.
+- `sealed`: exactly `ciphertext.bin`; AES-256-GCM; signed manifest; scoped recipient-wrapped key release
+  via a `key_service_rappid`; public mirrors never carry a shared DEK.
 - File address: `Hb("rapp/1:egg", file_octets)`.
 - Egg identity: `H("rapp/1:egg-manifest", manifest∖{sig})`; signing or re-signing does not change
   this address.
@@ -122,9 +125,11 @@ current form citing the sealed head → old frames retained under `legacy/` (sea
 - **No legacy (§12 / Fed. Const. Art. III):** converge and delete; a legacy form encountered is a
   drift finding. Immutable chains converge by **re-genesis** (§12.1), old frames retained as sealed
   history (Amendment III-a).
-- **Registry as root of trust (§13):** `rapp-map/ecosystem-spec.json`, owner-signed, anchored to an
-  out-of-band `estate_owner` rappid fingerprint, `registry_seq`-monotonic. Owner succession is
-  time-scoped (§13.2).
+- **Registry as root of trust (§13):** each estate selects an owner-controlled
+  `rapp/1-registry`, owner-signed, anchored to an out-of-band `estate_owner`
+  rappid fingerprint, and `registry_seq`-monotonic. The kody-w
+  `rapp-map/ecosystem-spec.json` path is a reference-estate instance, not
+  protocol authority. Owner succession is time-scoped (§13.2).
 
 ## A.9 The Reference Implementation
 
