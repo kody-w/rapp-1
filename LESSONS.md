@@ -82,3 +82,26 @@ the grail stays unchanged, nothing new goes on the wire. Each maps to an existin
 Why it matters: the person never does this by hand, the kernel never grows for one use
 case, and every ability is a file you can add, remove and check. Anything that leaves the
 machine or cannot be undone still waits for the person's yes.
+
+## 12. After a break, write what broke, why, and what now stops it
+A break you fix and do not write down is one the next AI repeats. Five from one day of
+healing the three repos (2026-11-29), each with the check that now stops it:
+- **Pointing at a name that is being retired.** New pointer lines named two stores that
+  are aliases on their way out. The alias drift test refused them. Read the vocabulary's
+  statuses before you write a name.
+- **Two merges seconds apart.** Each started the catalog build; the second lost the push.
+  Merge one, wait for the build on the main line, then merge the next.
+- **A dry run is not proof of the steps it skips.** A job passed its dry run, then on its
+  first real run published a catalog listing 95 entries whose files were never committed.
+  The dry run skips the commit and publish steps. Before the first real run of a job that
+  has been red, read every step the dry run skips. A generator and its commit list must
+  name the same folders.
+- **Undoing a publish by reverting it.** The guards refused, rightly: the revert would
+  also have un-published good, receipted entries. Repair forward. Rebuild the list from
+  what is really there.
+- **A numbering that is recomputed from scratch.** Bundles packed alphabetically moved 202
+  of 247 published addresses when 150 entries were added. Anything with a published
+  address keeps it; new things take free places or go at the end.
+The common shape: the fix that turns a red job green also removes the thing that was
+keeping its later steps from running. Expect the next fault one step on, and watch the
+first real run.
