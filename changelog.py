@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Build CHANGELOG.md from the proposals merged into main (non-normative).
 
-Reads merge commits on the first-parent line of a ref (default: HEAD) with git log,
-keeps those titled "Merge pull request #N", and writes one line per proposal, grouped
-by month (UTC), newest first. The output depends only on the git history, so the same
+Reads every merge commit reachable from a ref (default: HEAD) with git log, keeps
+those titled "Merge pull request #N", and writes one line per proposal, grouped by
+month (UTC), newest first. The output depends only on the git history, so the same
 history always gives the same bytes.
+
+The file lists what was merged before its own generation point. --check therefore
+compares against the history strictly before the commit that last changed the file
+(that commit itself, usually the proposal merge that brought the file in, is not
+listed). So a freshly generated file stays current after its own merge into main.
 
     python3 changelog.py           # write CHANGELOG.md
     python3 changelog.py --check   # exit 1 when CHANGELOG.md is stale
@@ -27,10 +32,28 @@ SEP = "\x1f"
 END = "\x1e"
 
 
-def read_merges(ref="HEAD", cwd="."):
-    """Return [(iso_date_utc, number, title)] newest first."""
+def _git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True,
+                          capture_output=True, text=True).stdout
+
+
+def generation_point(path, ref="HEAD", cwd="."):
+    """The last commit on ref's first-parent line that changed path, or None."""
+    sha = _git(cwd, "log", "-1", "--first-parent", "--format=%H", ref, "--", path).strip()
+    return sha or None
+
+
+def read_merges(ref="HEAD", cwd=".", before=None):
+    """Return [(iso_date_utc, number, title)] newest first.
+
+    With before=<sha>, read the history strictly before that commit (its parents)."""
+    revs = [ref]
+    if before:
+        revs = _git(cwd, "rev-parse", before + "^@").split()
+        if not revs:
+            return []
     out = subprocess.run(
-        ["git", "log", "--merges", "--first-parent", ref,
+        ["git", "log", "--merges", *revs,
          "--format=%ct" + SEP + "%s" + SEP + "%b" + END],
         cwd=cwd, check=True, capture_output=True, text=True).stdout
     rows = []
@@ -67,8 +90,9 @@ def main(argv=None):
     ap.add_argument("--ref", default="HEAD", help="history to read (default HEAD)")
     ap.add_argument("--out", default="CHANGELOG.md")
     a = ap.parse_args(argv)
-    text = render(read_merges(a.ref))
     if a.check:
+        point = generation_point(a.out, a.ref)
+        text = render(read_merges(a.ref, before=point) if point else read_merges(a.ref))
         try:
             with open(a.out, encoding="utf-8") as f:
                 current = f.read()
@@ -79,6 +103,7 @@ def main(argv=None):
             return 1
         print("%s is current" % a.out)
         return 0
+    text = render(read_merges(a.ref))
     with open(a.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print("wrote %s" % a.out)

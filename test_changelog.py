@@ -53,5 +53,52 @@ class HistoryTest(unittest.TestCase):
                 os.chdir(cwd)
 
 
+class MergedFileTest(unittest.TestCase):
+    """Generate on a branch, commit, merge into main: --check must pass on main."""
+
+    def test_check_passes_after_own_merge(self):
+        with tempfile.TemporaryDirectory() as d:
+            git(d, "init", "-q", "-b", "main")
+            git(d, "commit", "-q", "--allow-empty", "-m", "root")
+            git(d, "checkout", "-q", "-b", "a")
+            git(d, "commit", "-q", "--allow-empty", "-m", "a work")
+            git(d, "checkout", "-q", "main")
+            git(d, "merge", "-q", "--no-ff", "a", "-m", "Merge pull request #1 from x/a\n\nFirst")
+            git(d, "checkout", "-q", "-b", "gen")
+            cwd = os.getcwd()
+            os.chdir(d)
+            try:
+                self.assertEqual(changelog.main([]), 0)
+                git(d, "add", "CHANGELOG.md")
+                git(d, "commit", "-q", "-m", "generate changelog")
+                self.assertEqual(changelog.main(["--check"]), 0)
+                git(d, "checkout", "-q", "main")
+                git(d, "merge", "-q", "--no-ff", "gen", "-m",
+                    "Merge pull request #2 from x/gen\n\nGenerated changelog")
+                # On main, the file's own merge (#2) is not listed, and --check passes.
+                self.assertNotIn("#2 ", open("CHANGELOG.md").read())
+                self.assertEqual(changelog.main(["--check"]), 0)
+                # A later proposal that does not touch the file keeps main green.
+                git(d, "checkout", "-q", "-b", "b")
+                git(d, "commit", "-q", "--allow-empty", "-m", "b work")
+                git(d, "checkout", "-q", "main")
+                git(d, "merge", "-q", "--no-ff", "b", "-m", "Merge pull request #3 from x/b\n\nThird")
+                self.assertEqual(changelog.main(["--check"]), 0)
+                # A hand edit is still caught.
+                with open("CHANGELOG.md", "a") as f:
+                    f.write("- stray\n")
+                self.assertEqual(changelog.main(["--check"]), 1)
+                git(d, "checkout", "-q", "--", "CHANGELOG.md")
+                # Regenerating picks up #2 and #3; committed, it is current again.
+                self.assertEqual(changelog.main([]), 0)
+                text = open("CHANGELOG.md").read()
+                self.assertIn("#3 Third", text)
+                self.assertIn("#2 Generated changelog", text)
+                git(d, "commit", "-q", "-am", "regenerate")
+                self.assertEqual(changelog.main(["--check"]), 0)
+            finally:
+                os.chdir(cwd)
+
+
 if __name__ == "__main__":
     unittest.main()
