@@ -1,7 +1,7 @@
 # RAPP — the wire that carries agents
 
 <!-- rapp1:network-header:start -->
-[![RAPP/1](https://kody-w.github.io/rapp-hive-public/portfolio/badges/rapp-1.svg)](https://github.com/kody-w/rapp-hive-public/blob/main/portfolio/repos/rapp-1.md) · **New to RAPP?** [Start here: get your Brainstem →](https://github.com/kody-w/rapp-installer#start-here)
+RAPP/1 · **New to RAPP?** [Start here: get your Brainstem →](https://github.com/kody-w/rapp-installer#start-here)
 <!-- rapp1:network-header:end -->
 
 > The language is **RAPP**. Its durable programs travel under one wire tag, `rapp/1`, and its
@@ -34,7 +34,7 @@ You never need to type code to use RAPP. Copy one prompt, paste it into your
 
 ```text
 You are my hands — I watch, you type. Clone https://github.com/kody-w/rapp-1 and prove
-RAPP to me end to end: (1) run python3 conformance.py — I expect 22/22 PASS; (2) run
+RAPP to me end to end: (1) run python3 conformance.py — I expect every check to PASS; (2) run
 python3 operations_conformance.py — I expect every RAPP CI/CD and RAPP Deploy vector
 to pass; (3) run python3 work_conformance.py — I expect every RAPP Work vector to
 pass; (4) run python3 realcheck.py — the spec against the live public estate — and
@@ -52,7 +52,7 @@ Prefer to drive the machine yourself? The commands your brainsurgeon runs:
 git clone https://github.com/kody-w/rapp-1
 cd rapp-1
 
-python3 conformance.py     # 22/22 — controlled protocol vectors
+python3 conformance.py     # all PASS — controlled protocol vectors
 python3 operations_conformance.py  # CI/CD + deployment safety vectors
 python3 work_conformance.py  # organization, Hive high-water, migration, custody
 python3 anchor/materialize_spec.py --check SPEC.md  # current view == verified chain head
@@ -145,6 +145,16 @@ anchor stream's genesis, and binds the fourteen reference kinds. Verify it with
 `rapp_registry.load_document(doc, entries_member="entries", trust_anchor=<that rappid>)` — it reports `verified` only
 after the §10 signature checks against that rappid. This repository stays the protocol
 authority; the registry is the estate's, and the two are deliberately separate.
+
+## Where the wire travels today
+
+The protocol does not change for this, and nothing here is authority for it; it is a pointer.
+As of 2026-09-04 the newest carrier of RAPP is one file a person owns, read by any AI that reads
+skills, with the protocol underneath and invisible:
+[rapp-mission](https://github.com/kody-w/rapp-mission) (charter, dated prior art),
+[vbrainstem](https://github.com/kody-w/vbrainstem) (the person's file),
+[rapp-skills](https://github.com/kody-w/rapp-skills) (lossless conversion between a skill file and
+a single-file agent).
 
 ## License
 
@@ -260,6 +270,15 @@ paper-styled GitHub Pages edition. **[Open the interactive edition →](https://
 - **[Appendix A — Reference Manual](book/A-reference-manual.md)** — the terse normative mirror
 - **[Appendix B — Glossary and Failure Atlas](book/B-glossary-and-failure-atlas.md)** — terms and refusal steps
 - **[Appendix C — Selected Exercise Solutions](book/C-selected-exercise-solutions.md)** — worked solutions from every chapter
+
+## Voice-first names (non-normative)
+
+RAPP is built to be spoken, and a listener cannot hear capital letters, so a doubled letter carries the meaning:
+"RAPP, with two p's" is this platform and "rap" stays music; "DOGG, with two g's" is the public projection
+(Distributed Object, Global) and "GODD, with two d's" is the projection living on a device (Grail Object on
+Device), while "dog" and "god" stay everyday words. DOG and GOD in older text are the same objects as DOGG and
+GODD. Saying the doubled name locks that meaning for the rest of a conversation. This note names nothing new in
+the protocol: no schema id, kind, field or byte changes; the specification chain stays the authority.
 
 ## The one idea
 
