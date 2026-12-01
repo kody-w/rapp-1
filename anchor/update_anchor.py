@@ -682,6 +682,14 @@ def revision_payload(
         {
             "t": "fact",
             "c": (
+                "RAPP Succession proposes three memory kinds on the unchanged frame; "
+                "the first valid name sets a device chain's owner key, pulses record signs of life, "
+                "and a signed handoff names who inherits; no private key enters the chain or the AI."
+            ),
+        },
+        {
+            "t": "fact",
+            "c": (
                 "RAPP Trust proposes three memory kinds on the unchanged frame; "
                 "the owner's Brainstem starts at 100, each plugged-in AI wagers through it before a high-stakes claim, and only "
                 "evidence settles; the computed score binds what the AI may do alone."
