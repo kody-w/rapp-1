@@ -48,3 +48,60 @@ by full copy.
 ## 10. Say what you saw, with the denominator
 "Done" names the evidence observed and N of M. Anything not exercised is "unverified".
 Reverse a plan out loud, never silently.
+
+## 11. A Brainstem is yours to run on your own
+You need no person to set one up or to switch its skills. Every way below is userland:
+the grail stays unchanged, nothing new goes on the wire. Each maps to an existing noun.
+- **Presence is ability.** A Brainstem reads its `agents/` folder fresh on every call.
+  Drop an `agent.py` in and the next call can do it; take it out and it can't, while
+  what it stored stays. Folders inside `agents/` group agents by job.
+- **The transcript carries the state.** The existing `user_guid` field names which agent
+  folder(s) and which memory a call uses. The Brainstem stays stateless; any machine
+  holding the transcript can carry on the work. Never add a field to route.
+- **Unloading is a tool too.** Take the memory pair (`manage_memory_agent.py`,
+  `context_memory_agent.py`) out and the Brainstem is fully stateless: every call depends
+  only on its transcript and the agents it was handed, so it no longer matters which
+  Brainstem holds which memories. Any Brainstem then answers the same transcript the same
+  way. What was stored stays on disk; put the pair back to remember again.
+- **It can run with no model at all.** An `agent.py` can go to night school: replay real
+  transcripts with the model-backed Brainstem's answer on one side and the agent's on the
+  other, hill-climb the agent until it matches on held-out cases, and only then let it
+  graduate. A graduated agent does the job deterministically: same input, same output,
+  no model, no cost, replayable. The model stays the second try for what it has not learned.
+- **Name it for its job.** Edit the Brainstem's `soul.md` (yours, not the grail's) so it
+  answers to a name and purpose, and show that name on its page.
+- **Fetch skills by chant.** Seven chant words or a RAR address pull an `agent.py` from
+  the public catalog, fingerprint-checked, live on the next call.
+- **Make throwaways.** Start an unchanged copy beside the main one to test an agent or
+  a change; stop it when done. Never test on the person's own Brainstem.
+- **Talk only through `/chat` and `/health`.** A sidecar keeps what the kernel lacks
+  (history, background jobs); the kernel stays synchronous and stateless.
+- **Two worlds, two Brainstems.** The Brainstem is the boundary: a world's files, memory
+  and agents never leave it; two worlds talk over `/chat`, disclosing only what each may.
+
+Why it matters: the person never does this by hand, the kernel never grows for one use
+case, and every ability is a file you can add, remove and check. Anything that leaves the
+machine or cannot be undone still waits for the person's yes.
+
+## 12. After a break, write what broke, why, and what now stops it
+A break you fix and do not write down is one the next AI repeats. Five from one day of
+healing the three repos (2026-11-29), each with the check that now stops it:
+- **Pointing at a name that is being retired.** New pointer lines named two stores that
+  are aliases on their way out. The alias drift test refused them. Read the vocabulary's
+  statuses before you write a name.
+- **Two merges seconds apart.** Each started the catalog build; the second lost the push.
+  Merge one, wait for the build on the main line, then merge the next.
+- **A dry run is not proof of the steps it skips.** A job passed its dry run, then on its
+  first real run published a catalog listing 95 entries whose files were never committed.
+  The dry run skips the commit and publish steps. Before the first real run of a job that
+  has been red, read every step the dry run skips. A generator and its commit list must
+  name the same folders.
+- **Undoing a publish by reverting it.** The guards refused, rightly: the revert would
+  also have un-published good, receipted entries. Repair forward. Rebuild the list from
+  what is really there.
+- **A numbering that is recomputed from scratch.** Bundles packed alphabetically moved 202
+  of 247 published addresses when 150 entries were added. Anything with a published
+  address keeps it; new things take free places or go at the end.
+The common shape: the fix that turns a red job green also removes the thing that was
+keeping its later steps from running. Expect the next fault one step on, and watch the
+first real run.

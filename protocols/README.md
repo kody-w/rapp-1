@@ -73,3 +73,14 @@ RAPP Trust gives every AI acting for an owner a trust score (base 100) that it
 wagers on high-stakes claims; only evidence settles a wager, a lost one costs the
 stake, and the computed score binds what the AI may do alone. The owner's
 Brainstem keeps the ledgers for every AI that plugs in.
+
+## External subordinate profiles (registered by pointer)
+
+Profiles that live in their own repository and pin this one, per [`EXTENDING.md`](../EXTENDING.md).
+Listed here for discovery only; adoption is the estate's signed `protocol` entry.
+
+| Human name | Protocol identifier | Normative specification | SHA-256 | Pinned commit |
+|---|---|---|---|---|
+| vbrainstem | `vbrainstem/1` (rev-2) | https://github.com/kody-w/vbrainstem/blob/511b79f6d2d930bcad62eb7079b3f1c38986b81f/PROFILE.md | `077f1b26ad83a94d8d44d70d377431237b4ab228692bb0e0a9cc389d042da08f` | `511b79f6d2d930bcad62eb7079b3f1c38986b81f` |
+
+vbrainstem/1 rev-2 (2026-09-05): the host is a virtual machine. Any AI given a person's file runs the pinned Brainstem kernel, vendored in the skill with per-file SHA-256, as a Python virtual machine within its own reasoning, is also the model that kernel calls, keeps the machine's whole storage in the file, offers the kernel's factory tools from the first task, measures drift by running the code, and can plant a real kernel on a device with every memory mapped one to one. The skill any AI loads to do this: https://raw.githubusercontent.com/kody-w/vbrainstem/main/virtual-brainstem/SKILL.md
