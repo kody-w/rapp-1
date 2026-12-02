@@ -23,7 +23,9 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Protocol conformance (spec floor is stdlib-only, any modern Python)
+      - name: Install signature verification dependency
+        run: python3 -m pip install cryptography
+      - name: Protocol conformance (core floor is stdlib-only; signed profiles use cryptography)
         run: python3 conformance.py
       - name: Registry lifecycle authorization boundaries (stdlib-only)
         run: python3 -m unittest test_registry_lifecycle
@@ -39,6 +41,7 @@ jobs:
           python3 work_conformance.py
           python3 layer_conformance.py protocols/examples/layer-lifecycle.json
           python3 trust_conformance.py protocols/examples/trust-lifecycle.json --now 2026-11-09T15:00:00.000Z
+          python3 succession_conformance.py protocols/examples/succession-lifecycle.json
       - name: Committed RAPP artifacts pass the repo's own linter (red oracle)
         run: python3 rapp_check.py .
       - name: Front doors name the chain head (index.html and guide must not outlive the anchor)
@@ -95,6 +98,8 @@ jobs:
           sudo apt-get install --yes --no-install-recommends poppler-utils
       - name: Validate generated HTML, DOM, print render, and PDF
         run: ./book/test-docs.sh
+      - name: Install signature verification dependency
+        run: python3 -m pip install cryptography
       - name: Run protocol conformance
         run: python3 conformance.py
       - name: Upload print regression evidence
