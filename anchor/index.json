@@ -25,10 +25,10 @@
   "verifier_sha256": "4a4c19912063d5ce15cec69b1aca0cebf5df122fb1c481f357f1cf21bc0a07ff"
  },
  "head": {
-  "seq": 20,
-  "revision": "rev-20",
-  "frame_hash": "ca88d5589b7a1a224cef85c97bdd968c7e6c355581e265179443723d234d6922",
-  "payload_hash": "fabd6525b00e3680a36325be18ee109aaf2e90287f76b7fc9b02f75d435268d1",
+  "seq": 21,
+  "revision": "rev-21",
+  "frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
+  "payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9",
   "normative_sha256": "e81e20ba9402ee96422f73e9ef737eba100264155c8f77521600766be8fb21e9",
   "normative_bytes": 89846
  },
@@ -199,6 +199,14 @@
    "frame_hash": "ca88d5589b7a1a224cef85c97bdd968c7e6c355581e265179443723d234d6922",
    "payload_hash": "fabd6525b00e3680a36325be18ee109aaf2e90287f76b7fc9b02f75d435268d1",
    "object_path": "anchor/frames/ca88d5589b7a1a224cef85c97bdd968c7e6c355581e265179443723d234d6922.json",
+   "payload_profile": "rapp-spec-revision/1"
+  },
+  {
+   "seq": 21,
+   "revision": "rev-21",
+   "frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
+   "payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9",
+   "object_path": "anchor/frames/0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58.json",
    "payload_profile": "rapp-spec-revision/1"
   }
  ]

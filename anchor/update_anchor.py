@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Append the deterministic rev-20 RAPP/1 specification-chain frame."""
+"""Append the deterministic rev-21 RAPP/1 specification-chain frame."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ INDEX = ANCHOR / "index.json"
 FRAMES = ANCHOR / "frames"
 BOOTSTRAP = ANCHOR / "bootstrap"
 LOCK = ANCHOR / ".update_anchor.lock"
-REVISION = "rev-20"
-PREVIOUS_REVISION = "rev-19"
+REVISION = "rev-21"
+PREVIOUS_REVISION = "rev-20"
 INPUT_PATHS = [
     "SPEC.md",
     "CONSTITUTION.md",
@@ -679,6 +679,14 @@ def revision_payload(
         "where": "§12 and Constitution Article 18 — the rapp/1 verified forms never change; a change is rapp/2",
     }
     rules = [
+        {
+            "t": "fact",
+            "c": (
+                "RAPP Succession proposes three memory kinds on the unchanged frame; "
+                "the first valid name sets a device chain's owner key, pulses record signs of life, "
+                "and a signed handoff names who inherits; no private key enters the chain or the AI."
+            ),
+        },
         {
             "t": "fact",
             "c": (
