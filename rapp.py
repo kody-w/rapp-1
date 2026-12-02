@@ -700,6 +700,8 @@ def pack_egg(variant, rappid, created_utc, files=None, payload=None, sig=None):
     payload = {} if payload is None else payload
     if not isinstance(payload, dict):
         raise ValueError("egg payload MUST be an object")
+    if 1 + _container_depth(payload) > 64:              # same guard as build_frame: a payload that contains itself is refused, not walked forever
+        raise ValueError("egg payload nesting depth exceeds 64 (§4 (d))")
     _names_ok(payload)
     if sig is not None:
         if not isinstance(sig, str):

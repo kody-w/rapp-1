@@ -480,5 +480,16 @@ class CyclicInputIsRefused(unittest.TestCase):
                          '{"a":{"k":[1,2]},"b":{"k":[1,2]},"c":[{"k":[1,2]},{"k":[1,2]}]}')
 
 
+class TestEggPackerRefusesACycle(unittest.TestCase):
+    """§4 (d): the egg packer refuses a payload that contains itself at once, as build_frame does;
+    it used to walk it forever in the name check."""
+
+    def test_cyclic_payload_is_refused(self):
+        loop = {}
+        loop["a"] = loop
+        with self.assertRaisesRegex(ValueError, "nesting depth"):
+            R.pack_egg("session", "rappid:@x/y:" + "0" * 64, "2026-12-01T00:00:00.000Z", payload=loop)
+
+
 if __name__ == "__main__":
     unittest.main()
