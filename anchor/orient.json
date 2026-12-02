@@ -3,14 +3,14 @@
  "generated_utc": "2026-10-07T21:19:01.000Z",
  "stream_id": "rappid:@kody-w/rapp-1-anchor:a4298c417789ecff68b7be3df4d8b90d397c43f972eaf839977db16dbe02acc6",
  "head": {
-  "seq": 20,
-  "frame_hash": "ca88d5589b7a1a224cef85c97bdd968c7e6c355581e265179443723d234d6922",
-  "payload_hash": "fabd6525b00e3680a36325be18ee109aaf2e90287f76b7fc9b02f75d435268d1"
+  "seq": 21,
+  "frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
+  "payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9"
  },
  "spec": {
-  "revision": "rev-20",
-  "revision_frame_hash": "ca88d5589b7a1a224cef85c97bdd968c7e6c355581e265179443723d234d6922",
-  "revision_payload_hash": "fabd6525b00e3680a36325be18ee109aaf2e90287f76b7fc9b02f75d435268d1",
+  "revision": "rev-21",
+  "revision_frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
+  "revision_payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9",
   "schema": "rapp-spec-revision/1",
   "materialized_path": "SPEC.md",
   "normative_path": "SPEC.md",
@@ -144,6 +144,10 @@
   "rapp-trust": {
    "status": "live",
    "where": "protocols/rapp-trust/1/SPEC.md — the owner's Brainstem carries a trust score every plugged-in AI wagers on; evidence settles"
+  },
+  "rapp-succession": {
+   "status": "live",
+   "where": "protocols/rapp-succession/1/SPEC.md — device-local owner keys, signs of life, and signed succession windows"
   }
  },
  "operational_profiles": {
@@ -171,7 +175,7 @@
   "rapp-layer/1": {
    "status": "live",
    "spec_path": "protocols/rapp-layer/1/SPEC.md",
-   "spec_sha256": "231c6970cb7a9cf43e5ad35a546abd08ee953bc41245fd1eed4458aa4a087241",
+   "spec_sha256": "623a02ea7547b65dac8b11c2b89771103b26ae4d0c623960696fc561de4f74d3",
    "schema_path": "protocols/rapp-layer/1/schema.json",
    "schema_sha256": "1eb7400125f1ff3870be32bcd9f8a6404475a55afd1280db6edf5f7ecdd1e7af"
   },
@@ -181,6 +185,13 @@
    "spec_sha256": "62620334725ea34ae120f0e003ccbb7810e9470aad0bbcd47f05ee52b8744591",
    "schema_path": "protocols/rapp-trust/1/schema.json",
    "schema_sha256": "9c95e46502f61e978f760bc51e3dda210567bbef566bef2a9ca5311f8d919b96"
+  },
+  "rapp-succession/1": {
+   "status": "live",
+   "spec_path": "protocols/rapp-succession/1/SPEC.md",
+   "spec_sha256": "47c2acb1054ee3df7cc81b8b66244e65be30e5f593a63a4cdf8d433ed5f40018",
+   "schema_path": "protocols/rapp-succession/1/schema.json",
+   "schema_sha256": "5639531d8e0f96f1af7922ad5f0b1ba11cd11d45e91ba59fb64072370c1001af"
   }
  },
  "philosophy": {
@@ -226,7 +237,7 @@
  },
  "index": {
   "path": "anchor/index.json",
-  "sha256": "0af8c154118fbaecfed438dc4d3535961d45be0e48913e7404cb8f527837ccc8",
-  "bytes": 9598
+  "sha256": "ba019cad87b14713cc51cfdcf8f2378767e76e1381a381a748d272f5f0b1a276",
+  "bytes": 9968
  }
 }
