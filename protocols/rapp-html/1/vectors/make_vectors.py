@@ -16,13 +16,26 @@ import rapp_html  # noqa: E402
 RECORD_ONLY = json.loads((HERE / "record-only.json").read_text(encoding="utf-8"))
 
 
+def big_page():
+    """One page that carries a 5 MiB binary file. Built on demand from fixed bytes; never committed.
+
+    A view once failed its own check on a file this size while the reference reader passed it."""
+    noise = b"".join(hashlib.sha256(b"rapp-html/1 big vector %d" % i).digest() for i in range(5 * 32768))
+    skill = b"---\nname: big\ndescription: One large file, to test a page with megabytes inside.\n---\n\n# big\n"
+    return rapp_html.pack("Big", [("skill", "Big", {"SKILL.md": skill, "assets/noise.bin": noise})])
+
+
 def build():
     pages = {}
     for page in sorted(HERE.glob("*.html")):
         octets = page.read_bytes()
         pages[page.name] = {"sha256": hashlib.sha256(octets).hexdigest(), "octets": len(octets),
                             "expect": rapp_html.report(octets)}
-    return {"schema": "rapp-html/1-vectors", "status": "staging", "pages": pages, "record_only": RECORD_ONLY}
+    big = big_page()
+    generated = {"big.html": {"sha256": hashlib.sha256(big).hexdigest(), "octets": len(big),
+                              "expect": rapp_html.report(big)}}
+    return {"schema": "rapp-html/1-vectors", "status": "staging", "pages": pages, "generated": generated,
+            "record_only": RECORD_ONLY}
 
 
 def refresh_views():
@@ -32,10 +45,11 @@ def refresh_views():
         manifest, _ = rapp_html.read(original)
         text = original.decode("utf-8")
         blocks = re.findall(r'<script type="application/octet-stream" id="rapp-html-file-\d+-\d+">[^<]*</script>', text)
-        count = len(manifest["parts"])
+        count = sum(1 for part in manifest["parts"] if part["kind"] not in rapp_html._QUIET)
         rendered = (rapp_html.VIEW.read_text(encoding="utf-8")
                     .replace("{{TITLE}}", html.escape(manifest["title"], quote=False))
                     .replace("{{LEAD}}", f"This file carries {count} thing{'s' if count != 1 else ''}.")
+                    .replace("{{ORIENTATION}}", rapp_html._element(text, rapp_html.ORIENTATION_OPEN))
                     .replace("{{MANIFEST}}", rapp_html._element(text, rapp_html.MANIFEST_OPEN))
                     .replace("{{FILES}}", "\n".join(blocks))).encode("utf-8")
         if rapp_html.report(rendered) != rapp_html.report(original):

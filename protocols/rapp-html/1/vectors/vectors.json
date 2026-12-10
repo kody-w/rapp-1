@@ -1,7 +1,144 @@
 {
+ "generated": {
+  "big.html": {
+   "expect": {
+    "address": "720c78a944af92ddaead6ca57aaef545144049c9f08ac42f8c242b5ff45351c1",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "abcf87bd37f873da6dc31a9bd585eb5c10881780cf8d42b3d75118d592e099cb",
+        "path": "SKILL.md"
+       },
+       {
+        "hash": "ae07775671ce6bb03d87dfb5d8abf610e8e5417df8d0f8b1e8d6fa6f29b4e850",
+        "path": "assets/noise.bin"
+       }
+      ],
+      "kind": "skill",
+      "name": "Big",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "Big"
+   },
+   "octets": 7032154,
+   "sha256": "9d12458250eb43ee073c5044a696fe1a869a23ffbbc1de5997e21a3356ef0685"
+  }
+ },
  "pages": {
+  "hello-v1.html": {
+   "expect": {
+    "address": "2e1d7bd018f340bb3cb97930ce072598b688f642464ab8ff0377ec3f0876416f",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "f58f3dc925c8c3fed4d7ee38fa7ed9349d213b71da3c43d4238ead4771803501",
+        "path": "hello_agent.py"
+       }
+      ],
+      "kind": "agent",
+      "name": "Hello",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "Hello"
+   },
+   "octets": 41948,
+   "sha256": "d9e3f2e2cd6ff569d2fb1ed837492af9d6d65a0fd0ecaba627e63c9c332f84a8"
+  },
+  "hello-v2.html": {
+   "expect": {
+    "address": "1c184c1a51dbeec1f257c87f92a6d3de7997458a35c5e53a6a0da57926132763",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "188cc8f8f3f7217d12857ad97e2e73fcea236a848c7c284eab9279cf17af107c",
+        "path": "hello_agent.py"
+       }
+      ],
+      "kind": "agent",
+      "name": "Hello",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "ab7f9504a17fb03eafd2942bc5a53e18b78b9d06d3b3c85dbe2400c43a3bbb77",
+        "path": "replaces.json"
+       }
+      ],
+      "kind": "replaces",
+      "name": "The version before this one",
+      "points_to": {
+       "address": "2e1d7bd018f340bb3cb97930ce072598b688f642464ab8ff0377ec3f0876416f",
+       "location": "hello-v1.html"
+      },
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "Hello"
+   },
+   "octets": 42380,
+   "sha256": "46a353461445ff46e8ce23101435ee798f9926740d8630fcaf568ca60ff83341"
+  },
   "rar-easy-mode.html": {
    "expect": {
+    "address": "664a50d44736758bec9f2f4f24ebd2c65f1e6b4a7af7a87f8bd312e6ee82bed9",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
     "parts": [
      {
       "files": [
@@ -17,16 +154,84 @@
       "kind": "skill",
       "name": "RAR Easy Mode",
       "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
      }
     ],
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 28870,
-   "sha256": "025a8306e465e2d9b0ed7d3fa17ce162d6c3c1867ebca7976ae4f02daecd0325"
+   "octets": 56893,
+   "sha256": "4600f14022b775a692925ffb1af1ebd3332cb13e5bedbad58be6b73cbd6c1fef"
+  },
+  "shelf-links-hello.html": {
+   "expect": {
+    "address": "bb4a0c27c0156b73284c380b040aa55662aebd175b3c2559beb0c78e73ebb651",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "188cc8f8f3f7217d12857ad97e2e73fcea236a848c7c284eab9279cf17af107c",
+        "path": "hello_agent.py"
+       }
+      ],
+      "kind": "agent",
+      "name": "Hello",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "c2f1dd8e752a77ea22041b1b3837d067e8e6ed2bc58a5e5a5d6764fba4cfba53",
+        "path": "link.json"
+       }
+      ],
+      "kind": "link",
+      "name": "Hello, as its own container",
+      "points_to": {
+       "address": "1c184c1a51dbeec1f257c87f92a6d3de7997458a35c5e53a6a0da57926132763",
+       "location": "hello-v2.html"
+      },
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "A shelf"
+   },
+   "octets": 42378,
+   "sha256": "1a8c31b3a16f7c1586817e1f93b65b6ddee6c1cfd306953da8f5d5bf413efa41"
   },
   "tidy.html": {
    "expect": {
+    "address": "2f46305bc8bf091c19d05537483898a8b04be57ef2bcd05138e8b8b0759f3203",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
     "parts": [
      {
       "egg_address": "7deefc3fcf726d19d6efa75683f4658cc7c4223251d5a6398e065a5d332eb6d3",
@@ -61,16 +266,32 @@
       "kind": "card",
       "name": "Tidy (card)",
       "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
      }
     ],
     "schema": "rapp-html/1",
     "title": "Tidy"
    },
-   "octets": 124659,
-   "sha256": "2b4aba9d25730f887ed5fc7ca9247e743900878fe4e679b86b2d1d775a077dbd"
+   "octets": 152682,
+   "sha256": "49694218c662bfb9b5224231c80304a2fee8271bea40fb95861a6517ce742312"
   },
   "unknown-kind.html": {
    "expect": {
+    "address": "600d00049aae6a1d55d4ee7eb69d399c677f72c91eedc3d96e0a00e54b0f258f",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
     "parts": [
      {
       "files": [
@@ -88,6 +309,17 @@
       "skipped": false
      },
      {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     },
+     {
       "files": [],
       "kind": "hologram",
       "name": "From the future",
@@ -97,8 +329,8 @@
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 29078,
-   "sha256": "405e99919bd6c24b9ddfa38c2604327c90eb2c3491dfe54bfa37c90f55a8afb4"
+   "octets": 57101,
+   "sha256": "8d534046f97022a52b710e822f092a73fb9f6b6413c26c8b78d636dcf7abaf40"
   }
  },
  "record_only": {

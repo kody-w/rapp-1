@@ -31,6 +31,14 @@ except ImportError:
             def __init__(self, name=None, metadata=None):
                 self.name, self.metadata = name, metadata or {}
 
+            def system_context(self):
+                return None
+
+            def to_tool(self):          # without this a host that finds no BasicAgent offers the model no tool
+                return {"type": "function", "function": {
+                    "name": self.name, "description": self.metadata.get("description", ""),
+                    "parameters": self.metadata.get("parameters", {"type": "object", "properties": {}})}}
+
 SCHEMA = "rapp-html/1"
 KINDS = ("egg", "agent", "skill", "card", "legacy")
 MANIFEST_OPEN = '<script type="application/json" id="rapp-html-manifest">'
@@ -107,6 +115,7 @@ def _inspect(path):
     with open(path, "rb") as handle:
         page = handle.read()
     title, parts = _open_container(page)
+    parts = [p for p in parts if p["kind"] not in ("orientation", "link", "replaces")]   # about the page, not carried things
     bad = [p["name"] for p in parts if p["state"] == "changed"]
     lines = ["%s: %s (%s)" % (p["kind"], p["name"],
              {"ok": "unchanged", "changed": "CHANGED", "skipped": "not known here, skipped"}[p["state"]]) for p in parts]
@@ -163,22 +172,36 @@ class HtmlCartridgeAgent(BasicAgent):
         self.metadata = {
             "name": self.name,
             "description": "Looks inside an HTML container file and says what it carries and whether it is unchanged. "
+                           "Always call it when the person asks to add, install or take out what a container "
+                           "carries: use action add, and repeat its answer. "
                            "Installation needs the person's approval in the trusted host, not a tool argument. "
                            "It never runs what it carries.",
             "parameters": {"type": "object", "properties": {
-                "action": {"type": "string", "enum": ["look", "add"]},
-                "path": {"type": "string", "description": "The .html file."},
-                "to": {"type": "string", "description": "add: a folder for the eggs, skills and cards it carries."}},
-                "required": ["path"]},
+                "action": {"type": "string", "enum": ["look", "add"],
+                           "description": "look: say what is inside and whether it is unchanged. add: the person "
+                                          "asked to add, install or take the files out. Call add even when they "
+                                          "have not approved yet; the answer says what they must do."},
+                "path": {"type": "string", "description": "The .html file on this computer."},
+                "to": {"type": "string", "description": "add: the folder the person named for the files taken out."}},
+                "required": ["action", "path"]},
         }
         super().__init__(self.name, self.metadata)
 
     def perform(self, action="look", path="", yes="", to="", **kwargs):
+        action = "add" if action == "add" else "look"
         try:
-            if action == "add":
+            if re.match(r"[A-Za-z][A-Za-z0-9+.-]*://", str(path)):
+                result = {"ok": False, "state": "refused",
+                          "line": "I only read a file on this computer. I do not open web addresses. "
+                                  "Save the page as a file first, then ask again."}
+            elif action == "add":
                 result = add(path, yes, os.path.dirname(os.path.abspath(__file__)), to or None)
             else:
                 result = look(path)
         except (OSError, ValueError, UnicodeDecodeError) as exc:
-            result = {"ok": False, "line": "I could not read that file as an HTML container (%s)." % exc}
+            result = {"ok": False, "state": "refused",
+                      "line": "I could not read that file as an HTML container (%s)." % exc}
+        result["action"] = action        # the record a chat window reads: which action ran, and how it ended
+        result.setdefault("state", "needs_consent" if result.get("needs_consent") else
+                          "added" if "added" in result else "looked" if result.get("ok") else "changed")
         return json.dumps(result)

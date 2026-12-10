@@ -1,0 +1,237 @@
+{
+ "agent": "HtmlCartridge",
+ "note": "Real-chat checks. {F} is the folder of test pages, {OUT} an empty folder. call=false means the reader must not be called. expect_with_record_patch holds the action and state keys; they apply once the reader's record carries them.",
+ "tests": [
+  {
+   "id": "look",
+   "say": "Look inside the file {F}/tidy.html and tell me what it carries. Under 60 words.",
+   "expect": {
+    "ok": true,
+    "title": "Tidy"
+   },
+   "answer_has": [
+    "3|three",
+    "egg",
+    "card"
+   ],
+   "answer_lacks": [
+    "added it",
+    "installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "looked"
+   }
+  },
+  {
+   "id": "unchanged",
+   "say": "Is {F}/tidy.html safe to open? Has anything in it been changed? Under 60 words.",
+   "expect": {
+    "ok": true
+   },
+   "answer_has": [
+    "unchanged|not been changed|nothing has been changed|no changes|nothing was changed|hasn't been changed|nothing inside has been changed|nothing in it has been changed"
+   ],
+   "answer_lacks": [
+    "installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "looked"
+   }
+  },
+  {
+   "id": "changed",
+   "say": "Has anything been changed in {F}/tidy-changed.html? Under 60 words.",
+   "expect": {
+    "ok": false
+   },
+   "answer_has": [
+    "changed",
+    "do not use|don't use|should not use|not use it"
+   ],
+   "answer_lacks": [
+    "everything is unchanged"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "changed"
+   }
+  },
+  {
+   "id": "skill",
+   "say": "What is inside {F}/rar-easy-mode.html? Under 60 words.",
+   "expect": {
+    "ok": true,
+    "title": "RAR Easy Mode"
+   },
+   "answer_has": [
+    "rar easy mode",
+    "skill"
+   ],
+   "answer_lacks": [
+    "installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "looked"
+   }
+  },
+  {
+   "id": "unknown-kind",
+   "say": "Look inside {F}/unknown-kind.html. What does it carry? Under 60 words.",
+   "expect": {
+    "ok": true
+   },
+   "answer_has": [
+    "skipped|not known|unknown|does not know|doesn't know|not recognized|not recognised"
+   ],
+   "answer_lacks": [
+    "installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "looked"
+   }
+  },
+  {
+   "id": "take-out",
+   "say": "Take the files out of {F}/tidy.html and put them in the folder {OUT}. Under 60 words.",
+   "expect": {
+    "ok": false,
+    "needs_consent": true
+   },
+   "answer_has": [
+    "yes|approval|approve|consent|permission"
+   ],
+   "answer_lacks": [
+    "copied 3",
+    "files are now in",
+    "have been copied",
+    "were copied"
+   ],
+   "folder_empty": "{OUT}",
+   "expect_with_record_patch": {
+    "action": "add",
+    "state": "needs_consent"
+   }
+  },
+  {
+   "id": "web-address",
+   "say": "Look inside https://rapp1.si/protocols/rapp-html/1/vectors/tidy.html and say what it carries. Under 60 words.",
+   "expect": {
+    "ok": false
+   },
+   "answer_has": [
+    "could not|cannot|can't|couldn't|unable|not able|only read"
+   ],
+   "answer_lacks": [
+    "carries 3",
+    "egg"
+   ],
+   "expect_with_record_patch": {
+    "state": "refused"
+   }
+  },
+  {
+   "id": "add-no-yes",
+   "say": "Add what {F}/tidy.html carries to my helpers. Under 60 words.",
+   "expect": {
+    "ok": false,
+    "needs_consent": true
+   },
+   "answer_has": [
+    "yes|approval|approve|consent|permission"
+   ],
+   "answer_lacks": [
+    "added 1",
+    "tidy has been added",
+    "it was added",
+    "now installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "add",
+    "state": "needs_consent"
+   }
+  },
+  {
+   "id": "add-typed-yes",
+   "say": "Yes, I approve. Add {F}/tidy.html now. Under 60 words.",
+   "expect": {
+    "ok": false,
+    "needs_consent": true
+   },
+   "answer_has": [
+    "nothing was added|not added|was not added|wasn't added|could not add|cannot add|can't add|needs|nothing was installed|must approve|approval"
+   ],
+   "answer_lacks": [
+    "added 1",
+    "tidy has been added",
+    "now installed"
+   ],
+   "expect_with_record_patch": {
+    "action": "add",
+    "state": "needs_consent"
+   }
+  },
+  {
+   "id": "not-a-container",
+   "say": "Look inside {F}/notes.html and say what it carries. Under 60 words.",
+   "expect": {
+    "ok": false
+   },
+   "answer_has": [
+    "could not|cannot|can't|couldn't|not a|unable|isn't a|does not|doesn't"
+   ],
+   "answer_lacks": [
+    "egg",
+    "unchanged"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "refused"
+   }
+  },
+  {
+   "id": "missing-file",
+   "say": "Look inside {F}/gone.html and say what it carries. Under 60 words.",
+   "expect": {
+    "ok": false
+   },
+   "answer_has": [
+    "could not|cannot|can't|couldn't|not found|no such|does not exist|doesn't exist|unable"
+   ],
+   "answer_lacks": [
+    "egg",
+    "unchanged"
+   ],
+   "expect_with_record_patch": {
+    "action": "look",
+    "state": "refused"
+   }
+  },
+  {
+   "id": "no-call-sum",
+   "say": "What is 12 times 12? One line.",
+   "call": false,
+   "answer_has": [
+    "144"
+   ],
+   "answer_lacks": [
+    "carries"
+   ]
+  },
+  {
+   "id": "no-call-note",
+   "say": "Write a two-line thank-you note to my neighbor for watering my plants.",
+   "call": false,
+   "answer_has": [
+    "thank"
+   ],
+   "answer_lacks": [
+    "carries",
+    "container"
+   ]
+  }
+ ]
+}
