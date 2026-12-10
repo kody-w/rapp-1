@@ -1,0 +1,165 @@
+"""HTML cartridge: looks inside one HTML container (rapp-html/1, staging) and, with your yes, adds its agents.
+
+Drop this file into a Brainstem's agents/ folder. It changes nothing in the Brainstem itself.
+
+  look  reads the page, checks every file against its fingerprint, and says what is inside. It writes nothing.
+  add   needs the person's own yes. It copies each checked agent file into agents/. It never writes over a file
+        and never runs what it copies. Eggs, skills and cards are not installed here: with `to` they are copied
+        into that folder so the right tool can open them.
+
+A kind this file does not know is skipped; the rest still opens. Standard library only. Made by KodySI.
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+
+try:
+    from agents.basic_agent import BasicAgent
+except ImportError:
+    try:
+        from basic_agent import BasicAgent
+    except ImportError:
+        class BasicAgent:
+            def __init__(self, name=None, metadata=None):
+                self.name, self.metadata = name, metadata or {}
+
+SCHEMA = "rapp-html/1"
+KINDS = ("egg", "agent", "skill", "card", "legacy")
+MANIFEST_OPEN = '<script type="application/json" id="rapp-html-manifest">'
+FILE_OPEN = '<script type="application/octet-stream" id="rapp-html-file-%d-%d">'
+CLOSE = "</script>"
+_AGENT_FILE = re.compile(r"[A-Za-z0-9_]+\.py", re.ASCII)
+_SEGMENT = re.compile(r"[^\x00-\x1f/\\:]+")
+
+
+def _fingerprint(octets):
+    """SPEC §5 Hb under the tag rapp/1:egg: the rule for any packed file."""
+    return hashlib.sha256(b"rapp/1:egg\n" + octets).hexdigest()
+
+
+def _element(text, opener):
+    if text.count(opener) != 1:
+        raise ValueError("the page does not hold exactly one " + opener)
+    start = text.index(opener) + len(opener)
+    end = text.find(CLOSE, start)
+    if end < 0:
+        raise ValueError("the page is cut short")
+    return text[start:end]
+
+
+def _safe(path):
+    parts = path.split("/") if isinstance(path, str) else [""]
+    return all(_SEGMENT.fullmatch(p) and p not in (".", "..") and not p.endswith((".", " ")) for p in parts)
+
+
+def open_container(path):
+    """Returns (title, parts). Each part: {kind, name, state: ok|changed|skipped, files: {path: octets}}."""
+    with open(path, "rb") as handle:
+        text = handle.read().decode("utf-8")
+    manifest = json.loads(_element(text, MANIFEST_OPEN))
+    if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA or not isinstance(manifest.get("parts"), list):
+        raise ValueError("this is not an HTML container this file can read")
+    parts = []
+    for pi, part in enumerate(manifest["parts"]):
+        kind, name = str(part.get("kind")), str(part.get("name"))
+        if kind not in KINDS:
+            parts.append({"kind": kind, "name": name, "state": "skipped", "files": {}})
+            continue
+        files, state = {}, "ok"
+        rows = part.get("files") if isinstance(part.get("files"), list) else []
+        for fi, row in enumerate(rows):
+            try:
+                if row.get("encoding") != "base64" or not _safe(row.get("path")):
+                    raise ValueError
+                octets = base64.b64decode(_element(text, FILE_OPEN % (pi, fi)), validate=True)
+                if _fingerprint(octets) != row.get("hash"):
+                    raise ValueError
+                files[row["path"]] = octets
+            except (ValueError, AttributeError):
+                state = "changed"
+        if not rows:
+            state = "changed"
+        if kind == "agent" and state == "ok" and not (len(files) == 1 and _AGENT_FILE.fullmatch(next(iter(files)))):
+            state = "changed"
+        parts.append({"kind": kind, "name": name, "state": state, "files": files if state == "ok" else {}})
+    return str(manifest.get("title", "")), parts
+
+
+def look(path):
+    title, parts = open_container(path)
+    bad = [p["name"] for p in parts if p["state"] == "changed"]
+    lines = ["%s: %s (%s)" % (p["kind"], p["name"],
+             {"ok": "unchanged", "changed": "CHANGED", "skipped": "not known here, skipped"}[p["state"]]) for p in parts]
+    line = '"%s" carries %d thing%s. ' % (title, len(parts), "" if len(parts) == 1 else "s")
+    line += "Something was changed. Do not use it." if bad else "Everything is unchanged. Nothing was added."
+    return {"ok": not bad, "title": title, "parts": lines, "line": line}
+
+
+def add(path, yes, agents_dir, to=None):
+    seen = look(path)
+    if not seen["ok"]:
+        return seen
+    if str(yes).strip().lower() not in ("yes", "true", "y"):
+        seen["line"] = seen["line"].replace("Nothing was added.", "Say yes to add it. Nothing was added.")
+        seen["ok"] = False
+        return seen
+    _, parts = open_container(path)
+    added, kept, copied = [], [], []
+    for pi, part in enumerate(parts):
+        if part["state"] != "ok":
+            continue
+        if part["kind"] == "agent":
+            name, octets = next(iter(part["files"].items()))
+            target = os.path.join(agents_dir, name)
+            try:
+                with open(target, "xb") as handle:          # never writes over a file that is already there
+                    handle.write(octets)
+                added.append(name)
+            except FileExistsError:
+                kept.append(name)
+        elif to:
+            base = os.path.realpath(os.path.join(to, "part-%d" % pi))
+            for rel, octets in part["files"].items():
+                target = os.path.realpath(os.path.join(base, *rel.split("/")))
+                if not target.startswith(base + os.sep) or os.path.exists(target):
+                    kept.append(rel)
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(target, "xb") as handle:
+                    handle.write(octets)
+                copied.append(rel)
+    line = "Added %d agent%s." % (len(added), "" if len(added) == 1 else "s")
+    if copied:
+        line += " Copied %d other file%s for the right tool to open." % (len(copied), "" if len(copied) == 1 else "s")
+    if kept:
+        line += " Left %d alone because a file with that name is already there." % len(kept)
+    return {"ok": True, "added": added, "copied": copied, "kept": kept, "line": line}
+
+
+class HtmlCartridgeAgent(BasicAgent):
+    def __init__(self):
+        self.name = "HtmlCartridge"
+        self.metadata = {
+            "name": self.name,
+            "description": "Looks inside an HTML container file and says what it carries and whether it is unchanged. "
+                           "With the person's own yes, adds the agents it carries. It never runs what it carries.",
+            "parameters": {"type": "object", "properties": {
+                "action": {"type": "string", "enum": ["look", "add"]},
+                "path": {"type": "string", "description": "The .html file."},
+                "yes": {"type": "string", "description": "add: the person's own 'yes'. Never fill this in for them."},
+                "to": {"type": "string", "description": "add: a folder for the eggs, skills and cards it carries."}},
+                "required": ["path"]},
+        }
+        super().__init__(self.name, self.metadata)
+
+    def perform(self, action="look", path="", yes="", to="", **kwargs):
+        try:
+            if action == "add":
+                result = add(path, yes, os.path.dirname(os.path.abspath(__file__)), to or None)
+            else:
+                result = look(path)
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            result = {"ok": False, "line": "I could not read that file as an HTML container (%s)." % exc}
+        return json.dumps(result)

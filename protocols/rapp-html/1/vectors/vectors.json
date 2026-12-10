@@ -1,0 +1,165 @@
+{
+ "pages": {
+  "rar-easy-mode.html": {
+   "expect": {
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "91273f763accca3e61c99799ac43fc26dbe3c086b23730669e42355a6c52d0a1",
+        "path": "SKILL.md"
+       },
+       {
+        "hash": "44a2acb1fa199ebe8f20ab54f8a17df95d1d542371691894b91c42e8e9a292b3",
+        "path": "rar_easy_mode_agent.py"
+       }
+      ],
+      "kind": "skill",
+      "name": "RAR Easy Mode",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "RAR Easy Mode"
+   },
+   "octets": 28253,
+   "sha256": "4d4e5f0fc352e6e9bf4fcbf92eb83073ee315d10ab26e975d703fdd4e5546fa6"
+  },
+  "tidy.html": {
+   "expect": {
+    "parts": [
+     {
+      "egg_address": "7deefc3fcf726d19d6efa75683f4658cc7c4223251d5a6398e065a5d332eb6d3",
+      "files": [
+       {
+        "hash": "98eb47e74a391fa292fa9a8ba1bb63fdb4c29e6f1a51598d5fd8a54af9afbdc0",
+        "path": "tidy.egg"
+       }
+      ],
+      "kind": "egg",
+      "name": "Tidy (egg)",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "ee1d29b913164b275ac1fd4c1411b5dc1fbfea3ac73d78b75a2ae7d679c8bc16",
+        "path": "tidy_agent.py"
+       }
+      ],
+      "kind": "agent",
+      "name": "Tidy",
+      "skipped": false
+     },
+     {
+      "files": [
+       {
+        "hash": "5ccde564e72858f0160489359d25a359036656df05e83944a9f0ef5aece066d4",
+        "path": "tidy.agentcard"
+       }
+      ],
+      "kind": "card",
+      "name": "Tidy (card)",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "Tidy"
+   },
+   "octets": 124042,
+   "sha256": "7ae10deb093874c34aa8398916c3763d0e175d046f1429cb94d751435fc313e6"
+  },
+  "unknown-kind.html": {
+   "expect": {
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "91273f763accca3e61c99799ac43fc26dbe3c086b23730669e42355a6c52d0a1",
+        "path": "SKILL.md"
+       },
+       {
+        "hash": "44a2acb1fa199ebe8f20ab54f8a17df95d1d542371691894b91c42e8e9a292b3",
+        "path": "rar_easy_mode_agent.py"
+       }
+      ],
+      "kind": "skill",
+      "name": "RAR Easy Mode",
+      "skipped": false
+     },
+     {
+      "files": [],
+      "kind": "hologram",
+      "name": "From the future",
+      "skipped": true
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "RAR Easy Mode"
+   },
+   "octets": 28460,
+   "sha256": "e46dfc616bf7e6b583ea2f4a781bef8d8e554e1e2906e854bccc261bc4ee0f5b"
+  }
+ },
+ "record_only": {
+  "graphify.html": {
+   "expect": {
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "6a0cce2edc745b667dcd347c9b93b7c11bb08f6ae7c230582a9034a69f4042b5",
+        "path": ".graphify_version"
+       },
+       {
+        "hash": "4737b46d00b8460974935a966f934e5d527800ce1fad65029e2cd106bd91d8ba",
+        "path": "SKILL.md"
+       },
+       {
+        "hash": "f6b93e130066f375a36a718e228ddcf1bdc51637760241ed5231aa0dbf1e063b",
+        "path": "references/add-watch.md"
+       },
+       {
+        "hash": "fae47e5ead62da2ca1afbe34d803ab5276b347768092dda8813a6ba9fff4cc65",
+        "path": "references/exports.md"
+       },
+       {
+        "hash": "56012988503fa781cf1e200c20033db709b99b74707f0982538e13e246b1959b",
+        "path": "references/extraction-spec.md"
+       },
+       {
+        "hash": "6a4d7b2d6fb835213e4aa2c531d1b784a52b2bffaaf1c2a8ac28cac18bed5a01",
+        "path": "references/github-and-merge.md"
+       },
+       {
+        "hash": "9037452230f51041ab36d235bd11504a2edcb9ad84fc21ad4c257846ecdd2027",
+        "path": "references/hooks.md"
+       },
+       {
+        "hash": "b530bda98384bc1a4684d263563566c579f2515ebd7ca835e50f1aaf60ecacc9",
+        "path": "references/query.md"
+       },
+       {
+        "hash": "fa3bd838e5bad1a42f7922157cb88770a37638b66fe23d9aa8ab5c9077c11464",
+        "path": "references/transcribe.md"
+       },
+       {
+        "hash": "a40cdf04d928bbe264a3d951aebbb60315f8a2790549b36812764dad0f2284fd",
+        "path": "references/update.md"
+       }
+      ],
+      "kind": "skill",
+      "name": "graphify",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "graphify"
+   },
+   "octets": 127852,
+   "sha256": "6e9412ec663b51b745621e75a6b603ec82b06c37ece848cba876401c569f0d1d"
+  }
+ },
+ "schema": "rapp-html/1-vectors",
+ "status": "staging"
+}
