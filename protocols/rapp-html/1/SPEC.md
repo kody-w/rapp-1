@@ -243,10 +243,12 @@ in `LEFT-OUT.txt` beside the exports. An export runs nothing and writes over not
   second reader for sections 6 and 13, written later from this text alone
   ([its report](second-reader/REPORT-section13.md)). Its first pass named 23 places where the text was not
   enough, and it disagreed with the reference reader on 5 of 39 edge pages. The text was changed, never the
-  reader by hand; its second pass, from the new text alone, agrees on 39 of 39. Its report lists what is still open. The tests require both readers to agree on every vector and to refuse every
+  reader by hand; its second pass, from the new text alone, agreed on 39 of 39. The same happened for the rule
+  "the sites a page names" (section 13.3): 5 of 23 probe pages differed, the text was changed, and the next pass
+  agrees on 23 of 23. Its report lists what is still open. The tests require both readers to agree on every vector and to refuse every
   changed one. `vectors.json` also records one page that is built on demand and not committed: 5 MiB of fixed
   bytes, which a view must pass in the browser.
-- [`vectors/in-place/`](vectors/in-place/): four small pages before and after `embed`, for section 13.
+- [`vectors/in-place/`](vectors/in-place/): five small pages before and after `embed`, for section 13.
 - [`vectors/`](vectors/): pages with their expected results, derived by `vectors/make_vectors.py` (CI refuses a
   hand edit). Use `python3 protocols/rapp-html/1/vectors/make_vectors.py --refresh-view` after changing the view;
   this preserves manifest and carried blocks. `python3 -m unittest test_rapp_html` runs them.
@@ -346,7 +348,7 @@ the page has it, and one file of this profile, `page.json`. No noun is added: th
 - `page.json` is exactly `canonical(value)` (`SPEC.md` §4) of an object with exactly these members:
 
   ```json
-  { "hash": "<64hex>", "network": ["<site>", …], "peers": <true|false> }
+  { "hash": "<64hex>", "network": ["<site>", …], "peers": <true|false>, "unused": ["<site>", …] }
   ```
 
 - **The application page** is the file at the path `<id>/<ui>`. `hash` is its fingerprint:
@@ -403,7 +405,9 @@ The region starts with the begin mark and ends with the end mark. Both are exact
 ### 13.3 The declared network
 
 `network` is the list of outside sites the application page may contact. `peers` is `true` when the page also
-connects straight to other people's devices, whose addresses nobody can list in advance.
+connects straight to other people's devices, whose addresses nobody can list in advance. `unused` is the list of
+sites that the page names in its text and that the packer says the page never contacts (a link, a comment, a
+placeholder). It is the packer's word, on record, and a person can see it.
 
 ```abnf
 site  = label *( "." label ) [ ":" 1*5DIGIT ]
@@ -413,7 +417,7 @@ label = lcalnum [ *( lcalnum / "-" ) lcalnum ]
 - A site is a host name in lowercase, with a port when the page uses a port that is not the usual one for the
   web. The whole site is at most 255 characters. The port is 1 to 65535, with no leading zero. An address made
   of numbers and dots (`127.0.0.1`) fits the grammar. An IPv6 address does not; this text has no form for one. The list is sorted ascending by UTF-8 bytes, each site once. An empty list says: the
-  page uses no outside site.
+  page uses no outside site. `unused` has the same form. No site is in both lists.
 - **What is listed.** Every host other than the one that serves the page, that the page may contact by itself or
   after a person's action inside the page: code, styles, fonts, pictures, data, sockets, and the helper servers
   of a peer connection. A service on the person's own computer is listed with its port (`localhost:7071`).
@@ -423,31 +427,72 @@ label = lcalnum [ *( lcalnum / "-" ) lcalnum ]
   is enough alone: the run does not reach what needs a person's action, and the reading does not see an address
   that a loaded library builds. When in doubt, the producer lists the site. To leave a used site out is the fault;
   to list a site that is never used is not.
+- **The sites a page names.** This is an exact rule, so that a producer and every reader find the same list.
+  Take the application page as text (UTF-8; an octet run that is not UTF-8 becomes U+FFFD, and the page is not
+  refused for it). Look at every start position; places may overlap. A place matches when the character before
+  it is not an ASCII letter or digit (the start of the text counts as "not") and the text there fits this
+  pattern (the two `/` may each be written `\/`; letter case as shown):
+
+  ```
+  ( "http://" / "https://" / "ws://" / "wss://" / "stun:" / "stuns:" / "turn:" / "turns:" ) host [ ":" 1*DIGIT ]
+  host = 1*( ALPHA / DIGIT / "-" ) *( "." 1*( ALPHA / DIGIT / "-" ) )
+  ```
+
+  Take the longest `host`. When a `:` and digits follow it directly, the port is all of those digits. Write the
+  host in lowercase and join the port. Keep the result when it is a `site` by the whole rule above (the grammar,
+  the 255 limit, the port range, no leading zero) and its host holds a `.` or is `localhost`. A result that is not
+  a `site` is dropped whole: a reader does not try a shorter host or leave the port off.
+  **A namespace name is not a site.** Skip a place where the text, from the first character of the match, is
+  exactly one of the six names below (or that name with every `/` written `\/`) and the next character is not an
+  ASCII letter, an ASCII digit, `/`, `_`, `.` or `-` (the end of the text counts as "not"). These strings name a
+  format. A browser never fetches them.
+
+  ```
+  http://www.w3.org/1998/Math/MathML    http://www.w3.org/1999/xhtml    http://www.w3.org/1999/xlink
+  http://www.w3.org/2000/svg            http://www.w3.org/2000/xmlns/   http://www.w3.org/XML/1998/namespace
+  ```
+
+  The kept sites, each once, sorted ascending by UTF-8 bytes, are the **found** list. Any other use of those
+  hosts (for example `https://www.w3.org/2000/svg`, or the name with more path after it) is found like any site.
+  Sites are compared as exact strings: `a.example:443` and `a.example` are two sites.
+- **The rule also finds a few things that are not sites,** for example `{turn:state.value}` in code. That is
+  meant: the rule stays simple and exact. The packer puts such a find in `unused`.
+- **The rule cannot see everything.** It does not find an address with no scheme (`//cdn.example.org/x`), an
+  address with a user name before the host, or a host that code builds. So an empty undeclared list is not proof
+  that nothing is missing, and a host does not show it as a pass. That is why a producer also runs the page.
+- **Never a silent gap.** A producer refuses to write an application when a found site is in neither `network`
+  nor `unused`. So "this page uses no outside site" cannot be written over a page that names one, unless the
+  packer puts that site in `unused`, where it is on record.
+- **A reader does not refuse a gap. It reports it:** the found sites that are in neither list are the
+  **undeclared** list. A host shows them to the person as a mismatch.
 - **It is a claim by the packer, not a proof.** A reader reports it and does not enforce it. A host that runs the
   page can enforce it (section 5, host duties).
-- **Shown to the person.** The reference view shows the list in plain words on the application's card. An
+- **Shown to the person.** The reference view shows `network`, `peers` and `unused` in plain words on the
+  application's card. An
   in-place page shows nothing new; any reader shows the list.
 - The rule "the view makes no network request" (section 5) does not change. It covers the view and the check.
   It does not cover an application's own, declared needs.
 
 ### 13.4 What a reader reports
 
-For the `application` part a reader reports four more members: `page` (the fingerprint it computed over the
-application page), `network`, `peers` (both as carried) and `in_place` (`true` or `false`). The order of members
+For the `application` part a reader reports seven more members: `page` (the fingerprint it computed over the
+application page), `network`, `peers` and `unused` (as carried), `in_place` (`true` or `false`), and `found` and
+`undeclared` (section 13.3; both computed by the reader from the application page, in both forms). The order of members
 is free, and a reader may report more. The files it lists for the part are the carried files; in the in-place
 form the application page is not one of them.
 
 ### 13.5 Tool and vectors
 
-`python3 rapp_html.py embed <page.html> --publisher @you --network a.example,b.example [--peers]` writes the
-region into the page. `--network ""` says the page uses no outside site. The label's `id`, `name` and `summary`
+`python3 rapp_html.py embed <page.html> --publisher @you --network a.example,b.example [--unused c.example]
+[--peers]` writes the region into the page. `--network ""` says the page uses no outside site; it is refused
+when the page names a site that is not in `--unused`. The label's `id`, `name` and `summary`
 come from the file name, the title and the description unless given. `strip <page.html>` applies the removal rule. A tool that
-writes the result first checks the page, and writes nothing when the check fails. `sites <page.html>` lists the sites a page names in its text, as a help.
+writes the result first checks the page, and writes nothing when the check fails. `sites <page.html>` prints the found list.
 `unpack` and `export` write the application page at its path.
 
-Vectors: [`vectors/in-place/`](vectors/in-place/) holds four small made-up pages, each `before/<name>` and, after
-`embed`, `<name>`: a plain page; a page that loads from outside sites; a page with no `</body>`; a page whose
-last `</body>` is inside a script. `vectors.json` records each report and each fingerprint.
+Vectors: [`vectors/in-place/`](vectors/in-place/) holds five small made-up pages, each `before/<name>` and, after
+`embed`, `<name>`: a plain page; a page that loads from outside sites and has one link; a page with no `</body>`;
+a page whose last `</body>` is inside a script; a page with namespace names, one placeholder and one used site. `vectors.json` records each report and each fingerprint.
 [`vectors/app-packed.html`](vectors/app-packed.html) is the first of them in the packed form: same page
 fingerprint, different container.
 

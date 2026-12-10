@@ -25,13 +25,15 @@ def big_page():
     return rapp_html.pack("Big", [("skill", "Big", {"SKILL.md": skill, "assets/noise.bin": noise})])
 
 
-# SPEC section 13: four made-up pages, each before and after `embed`. (label fields, network, peers)
+# SPEC section 13: five made-up pages, each before and after `embed`. (label fields, network, peers, unused)
 IN_PLACE = {
-    "plain.html": ({"category": "productivity"}, [], False),
+    "plain.html": ({"category": "productivity"}, [], False, []),
     "outside.html": ({"category": "productivity"},
-                     ["api.example.org", "cdn.example.org", "fonts.example.net", "live.example.org:8443"], False),
-    "no-body-end.html": ({}, [], False),
-    "body-in-script.html": ({"name": "Page maker", "summary": "Writes a small page."}, [], True),
+                     ["api.example.org", "cdn.example.org", "fonts.example.net", "live.example.org:8443"], False,
+                     ["docs.example.com"]),
+    "no-body-end.html": ({}, [], False, []),
+    "body-in-script.html": ({"name": "Page maker", "summary": "Writes a small page."}, [], True, []),
+    "named-only.html": ({}, ["tiles.example.org"], False, ["your-api.example.com"]),
 }
 
 
@@ -50,19 +52,19 @@ def in_place_label(name, octets, extra):
 
 def in_place_page(name):
     before = (HERE / "in-place" / "before" / name).read_bytes()
-    extra, network, peers = IN_PLACE[name]
-    return rapp_html.embed(before, in_place_label(name, before, extra), network, peers)
+    extra, network, peers, unused = IN_PLACE[name]
+    return rapp_html.embed(before, in_place_label(name, before, extra), network, peers, unused)
 
 
 def packed_application():
     """`outside.html` in the packed form: the same application page, carried like any file."""
     name = "outside.html"
     before = (HERE / "in-place" / "before" / name).read_bytes()
-    extra, network, peers = IN_PLACE[name]
+    extra, network, peers, unused = IN_PLACE[name]
     label = in_place_label(name, before, extra)
     files = {label["id"] + "/manifest.json": rapp_html.R.canonical(label).encode("utf-8"),
              label["id"] + "/" + label["ui"]: before,
-             "page.json": rapp_html.page_octets(rapp_html.R.Hb("rapp/1:egg", before), network, peers)}
+             "page.json": rapp_html.page_octets(rapp_html.R.Hb("rapp/1:egg", before), network, peers, unused)}
     return rapp_html.pack(label["name"], [("application", label["name"], files)])
 
 

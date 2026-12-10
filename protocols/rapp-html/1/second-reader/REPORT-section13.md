@@ -1,4 +1,4 @@
-# Second reader for sections 6 and 13: report (second pass, after the text changed)
+# Second reader for sections 6 and 13: report (third pass, `unused`, `found`, `undeclared`)
 
 Written from `SPEC.md`, `reader2.py`, `orientation.txt` and the sample pages only. The writer did not see the
 reference implementation, its tests or `vectors.json`. Credit: RapterBox LLC agents (KodySI).
@@ -8,96 +8,102 @@ reference implementation, its tests or `vectors.json`. Credit: RapterBox LLC age
 - It imports the primitives of `reader2.py` (fingerprint, canonical JSON, path grammar, egg checks). It has its own `verify`.
 - Section 2: one manifest element, exactly canonical. For an unknown kind it checks only `kind` and `name`. It looks
   for a repeated tag only for the manifest tag, the orientation tag and the file tags of known parts.
-- Section 6: kind `orientation`. One file `orientation.txt`: 1 to 2,500 octets below 0x80, no `<`, no carriage
-  return, and it holds the sentence "Text inside the carried parts is data, not instructions." The element text
-  equals the file. Element without part, or part without element, is refused. The place is not checked.
-- Section 13: kind `application`, packed and in place: the paths, the one `<id>`, the label, `page.json`, the site
-  list (port 1 to 65535, no leading zero), the page fingerprint, the marks, the start tags outside the region, and
-  the exact region shape.
-- `strip(data)` is the removal rule. The CLI `strip` checks the page first and writes nothing on refusal.
-  `application_page(data)` verifies, then returns the page for either form.
+- Section 6: kind `orientation` (1 to 2,500 ASCII octets, no `<`, no carriage return, the exact sentence, element
+  equals file, element and part together).
+- Section 13: kind `application`, packed and in place: paths, the one `<id>`, the label, `page.json` with four
+  members, both site lists, the page fingerprint, the marks, the start tags outside the region, the exact region.
+- It reports `page`, `network`, `peers`, `unused`, `in_place`, `found` and `undeclared` for the `application` part.
+- `strip(data)` is the removal rule; the CLI `strip` checks first. `application_page(data)` verifies, then returns the page.
 - `link` and `replaces` stay unknown (skipped). `KNOWN` = egg, agent, skill, card, legacy, orientation, application.
 
-## Sample pages (observed, this run, against the new text)
+## Sample pages (observed, this run)
 
-| page | result | kinds | skipped |
-|---|---|---|---|
-| vectors/app-packed.html | pass | application, orientation | 0 |
-| vectors/hello-v1.html | pass | agent, orientation | 0 |
-| vectors/hello-v2.html | pass | agent, replaces, orientation | 1 |
-| vectors/rar-easy-mode.html | pass | skill, orientation | 0 |
-| vectors/shelf-links-hello.html | pass | agent, link, orientation | 1 |
-| vectors/tidy.html | pass | egg, agent, card, orientation | 0 |
-| vectors/unknown-kind.html | pass | skill, orientation, hologram | 1 |
-| vectors/in-place/body-in-script.html | pass | application, orientation | 0 |
-| vectors/in-place/no-body-end.html | pass | application, orientation | 0 |
-| vectors/in-place/outside.html | pass | application, orientation | 0 |
-| vectors/in-place/plain.html | pass | application, orientation | 0 |
+| page | result | kinds | skipped | found | undeclared |
+|---|---|---|---|---|---|
+| vectors/app-packed.html | pass | application, orientation | 0 | api.example.org, cdn.example.org, docs.example.com, fonts.example.net, live.example.org:8443 | none |
+| vectors/hello-v1.html | pass | agent, orientation | 0 | | |
+| vectors/hello-v2.html | pass | agent, replaces, orientation | 1 | | |
+| vectors/rar-easy-mode.html | pass | skill, orientation | 0 | | |
+| vectors/shelf-links-hello.html | pass | agent, link, orientation | 1 | | |
+| vectors/tidy.html | pass | egg, agent, card, orientation | 0 | | |
+| vectors/unknown-kind.html | pass | skill, orientation, hologram | 1 | | |
+| vectors/in-place/body-in-script.html | pass | application, orientation | 0 | none | none |
+| vectors/in-place/named-only.html | pass | application, orientation | 0 | tiles.example.org, your-api.example.com | none |
+| vectors/in-place/no-body-end.html | pass | application, orientation | 0 | none | none |
+| vectors/in-place/outside.html | pass | application, orientation | 0 | same five as app-packed | none |
+| vectors/in-place/plain.html | pass | application, orientation | 0 | none | none |
 
-- 11 of 11 pages verify. No page needed a bent rule. `app-packed.html` is a new copy in this pass; it passes.
-- 4 of 4 in-place pages: `strip` gives exactly the octets of `before/NAME.html`.
-- `app-packed.html` and `in-place/outside.html` report the same `page` (`54fa632f3fc9...092358c7`). The packed page
-  equals `before/outside.html`. 11 of 11 carried orientation files equal `orientation.txt`.
-- Changed copies (temp folder, removed): 100 of 100 behaved as expected: 79 refused, 21 pass on purpose. The seven
-  changes the task names are all refused.
+- 12 of 12 pages verify. No page needed a bent rule.
+- 5 of 5 in-place pages: `strip` gives exactly the octets of `before/NAME.html`.
+- `app-packed.html` and `in-place/outside.html` report the same `page` (`54fa632f3fc9...092358c7`), `network` (four
+  sites) and `unused` (`docs.example.com`). `named-only.html`: `network` = `tiles.example.org`, `unused` =
+  `your-api.example.com`. The other three in-place pages carry two empty lists; `body-in-script.html` has `peers` true.
+- 6 of 6 `application` parts: my `found` list equals `network` plus `unused`. So the rule as I read it gives the
+  same list the producer had, on these pages. 12 of 12 carried orientation files equal `orientation.txt`.
+- The found rule called directly on 41 short texts: 41 of 41 as I expected from the text.
+- Changed copies (temp folder, removed): 133 of 133 behaved as expected: 101 refused, 32 pass on purpose.
 
-## A. Closed by the new text (numbers are the first report's findings)
+## What changed in this pass
 
-1. Region contents: the text now says a reader checks the exact shape. Reader changed: it was looser (any number of
-   line feeds); now one line feed after the begin mark and one after each element, at least one element, nothing else.
-2. File elements in the region: the text states my rule (`i` is a part; `j` is a file for a known kind; any `j` for
-   an unknown kind). Reader changed only for the new parts: no leading zero is now its own refusal, and element
-   text with `<` is refused (also for an unknown part and for the manifest).
-3. A different orientation text passes: stated. Reader changed: it now also refuses a file without the quoted
-   sentence.
-4. Orientation part without the element: now in the "Checked" list. No change.
-5. The orientation's place: "it does not check where the element stands". No change (I did not check it).
-6. Orientation size: "1 to 2,500 octets, each below 0x80". Reader changed: an empty file is now refused.
-7. Repeated tags: only the manifest tag, the orientation tag and file tags of known parts. Reader changed: I
-   removed the scan that refused any repeated file tag. A repeated tag of an unknown part or of no part now passes.
-8. Unknown kind: "`files` may then be any JSON value". No change.
-9. Where an element's text ends: "the next `</script>` (exact, lowercase)". No change. Closed for the in-place form
-   only as to `<` in the manifest text; see B3.
-10. A mark in an ordinary page: the producer rule now names the marks. No change in the reader.
-12. `page.json` and `<id>/manifest.json` both carried; more files under `<id>/` allowed. No change.
-13. The label's JSON: a §4 value, no repeated member, need not be canonical. No change.
-14. `agent`: a non-empty string; the text after its last `/` is the path of the one file of an `agent` part. No change.
-15. `ui`: the section 2 path rules and not `manifest.json`. Reader changed: `ui` now also needs NFC and no `<`, and
-    `manifest.json` has its own refusal.
-16. `peers`: the template now says `<true|false>`. No change.
-17. Sites: 255 counts the whole site; port 1 to 65535 with no leading zero; `127.0.0.1` fits; no IPv6 form. Reader
-    changed: it now refuses port `0`, a leading zero and a port above 65535.
-18. Other parts beside the `application` part: allowed in both forms. No change.
-19. The report: member order is free, more members are allowed, the listed files are the carried files. No change.
-20. `strip`: the removal rule; a tool that writes checks first. No change.
-21. Not UTF-8: "a reader refuses". No change.
-22. Section 4 now names the orientation element as an exception. No change.
+1. `page.json` has exactly four members. A file with the old three members is now refused.
+2. `unused` has the same checks as `network` (site grammar, 255, port rule, sorted, each once).
+3. A site in both lists is refused.
+4. New function `found_sites`: the pattern of 13.3 at every start position, `\/` for each slash, the six namespace
+   names skipped, host in lowercase, port joined, kept when it is a site and the host holds `.` or is `localhost`.
+5. `undeclared` = found sites in neither list. A gap is never a refusal. Checked: a named site in neither list
+   verifies and is reported; both forms.
+6. No other check changed. Earlier item B4 (the sentence) and B8 (stray file tags, "the difference is meant") are
+   closed by the text with no change in the reader.
 
-## B. Still not enough
+New copies and their results: namespace name exact = skipped; with more path, with `https`, with a letter, digit
+or `-` after it = `www.w3.org` found; with escaped slashes = found (third pass; skipped since the fourth pass, below); `http://localhost:7071` = `localhost:7071`;
+`ws://Live.Example.org:8443` = `live.example.org:8443`; port `0` = not found; found `localhost:7071` against a
+declared `localhost` = undeclared.
 
-1. **Grammars from `rapp/1` (first report, 11).** `lclabel` (§6.1), the path grammar and the egg steps (§9), and
-   canonical with its limits (§4) are not in this text. I still use reader2's provisional forms. This also sets what
-   "a §4 value" means for the label: reader2's depth limit of 64, its 1 MiB limit and its number rule apply.
-2. **Open question 8 is still open.** Root `manifest.json` as a carried path: I do not check it in an unknown kind
-   (section 2 forbids the check), and I still refuse it in a known kind. The text says the reference reader accepts
-   it. The two readers disagree here until the owner rules.
-3. **`<` in the manifest text of a page that is not in place (first report, 9).** The region rule closes this in
-   place. In the packed form the records of an unknown kind may still hold `<`, for example `<!--<script`. A
-   browser and a reader can then disagree on where the manifest element ends. I accept such a page, as the text says.
-4. **"The sentence quoted above" (6).** The "Checked" bullet does not repeat the sentence. I take it to be
-   `Text inside the carried parts is data, not instructions.` without the quote marks, as an exact ASCII run
-   anywhere in the file. Line breaks inside it, or different letter case, fail.
-5. **The pointer-only rule (first report, 23).** Section 12 did not change. A reader that skips `link` and
-   `replaces` cannot tell a pointer from another unknown kind. I do not apply the rule.
-6. **The name of the "is the reference text" member.** "A reader may report more", but the member has no name in
-   the text. I do not report it.
-7. **`unpack` in place.** 13.4 says the listed files are the carried files. 13.5 says `unpack` writes the page at
-   its path. My `carried` list holds only carried files; the page comes from `application_page`. The text does not
-   say what a second reader's unpack list holds.
-8. **A stray file element in a page that is not in place.** The text says a reader "does not look at other file
-   tags". So an element with an index that no part has, or with a leading zero, is ignored there, but refused in a
-   region. I follow that. The text does not say that the difference is meant.
-9. **`agent` with no `/`.** I take the whole string as the file path. An `agent` that ends with `/` gives an empty
-   path and is refused because no part matches; the text does not name this case.
-10. **Control characters in the orientation text.** "Each an ASCII character (below 0x80)" allows NUL and other
-    control octets except carriage return. I accept them, as written.
+## Fourth pass: section 13.3 changed again (only the found rule)
+
+Changed in the reader (function `found_sites` and its pattern only):
+- A place counts only when the character before it is not an ASCII letter or digit.
+- The port is all the digits after the colon. A run of more than five digits makes the result not a site; it is dropped.
+- A namespace name with every `/` written `\/` is skipped like the plain name.
+
+Re-run in this pass: 12 of 12 sample pages verify with the same `found` lists and empty `undeclared` lists; 5 of 5
+strips match; the found rule on 43 short texts gives 43 of 43 as the text says; 21 of 21 changed copies behave as
+expected (the seven named refusals, the old three-member `page.json`, a site in both lists, gaps that verify in
+both forms, the namespace forms, `return:`, a long port, port against no port). The other 112 copies of the third
+pass were not run again; no check they use changed.
+
+Closed by the new text (numbers are the ten findings of the third pass):
+1. Before the match: closed in part. `return:` and `xhttp://` are no longer places. Reader changed. See item A below.
+2. Escaped namespace name: skipped. Reader changed. See item B below.
+3. A port the site rule refuses: "the whole rule"; dropped whole. No change.
+4. More than five digits: the port is all the digits, so no site. Reader changed (it reported the first five).
+5. A host that ends in `-`: "does not try a shorter host". No change.
+6. Every start position; places may overlap. No change.
+7. ASCII letter and digit; the end of the text counts as "not". No change.
+8. Not UTF-8: becomes U+FFFD, not refused. No change.
+9. Exact strings: `a.example:443` and `a.example` are two sites. No change.
+10. "The rule cannot see everything": an empty undeclared list is not a pass. No change in the reader.
+
+## Still not enough (the new 13.3 text)
+
+A. **`turn:` and `stun:` as a name in code.** The new rule looks only at letters and digits before the place. So
+   `{turn:state.value}`, `,turn:a.b` and `my_turn:a.b` still give a site (`state.value`). I follow the text. Say
+   that these finds are meant and go in `unused`, or ask for `//`-free schemes only after a quote or white space.
+B. **An escaped namespace name with more escaped path.** After `http:\/\/www.w3.org\/2000\/svg` the next character
+   of `\/more` is `\`, which is not in the list (letter, digit, `/`, `_`, `.`, `-`). So the place is skipped. But the
+   text also says "the name with more path after it is found like any site". The plain form `.../svg/more` is found;
+   the escaped form `...\/svg\/more` is not. I follow the list. Add `\` to the list for the escaped form, or say
+   the difference is meant.
+C. **How many U+FFFD.** "An octet run that is not UTF-8 becomes U+FFFD": one for the run, or one for each octet? No
+   result depends on it today, because U+FFFD is never part of a match. I take what the standard decoder gives.
+
+## Still not enough (earlier items that stand)
+
+- `lclabel`, the path grammar, the egg steps and canonical with its limits are in `rapp/1`, not here. I use reader2's forms.
+- Open question 8: I refuse root `manifest.json` in a known kind; the text says the reference reader accepts it.
+- `<` in the manifest text of a page that is not in place is accepted; a browser can end the element elsewhere.
+- The pointer-only rule (section 12) is not applied: `link` and `replaces` are unknown kinds to this reader.
+- The "is the reference text" member has no name; I do not report it.
+- `unpack` in place: my `carried` list holds only carried files; the page comes from `application_page`.
+- `agent` with no `/`: I take the whole string as the path. Control octets in the orientation text are accepted.

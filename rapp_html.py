@@ -155,9 +155,10 @@ def _kind_problem(kind, files):
     return None                                          # legacy: opaque, only its fingerprint is checked
 
 
-def page_octets(page_hash, network=(), peers=False):
+def page_octets(page_hash, network=(), peers=False, unused=()):
     """The one `page.json` of an application part: the page's fingerprint and the outside sites it says it uses."""
-    value = {"hash": page_hash, "network": sorted(set(network), key=lambda s: s.encode("utf-8")), "peers": bool(peers)}
+    order = lambda sites: sorted(set(sites), key=lambda s: s.encode("utf-8"))   # noqa: E731
+    value = {"hash": page_hash, "network": order(network), "peers": bool(peers), "unused": order(unused)}
     octets = R.canonical(value).encode("utf-8")
     if _page_json(octets)[1]:
         raise Refused(_page_json(octets)[1])
@@ -177,14 +178,17 @@ def _page_json(octets):
             return None, "page.json is not in canonical form"
     except (ValueError, TypeError, RecursionError):
         return None, "page.json is not a SPEC §4 value"
-    if not isinstance(value, dict) or set(value) != {"hash", "network", "peers"}:
-        return None, "page.json has exactly the members hash, network, peers"
+    if not isinstance(value, dict) or set(value) != {"hash", "network", "peers", "unused"}:
+        return None, "page.json has exactly the members hash, network, peers, unused"
     if not isinstance(value["hash"], str) or not _HEX64.fullmatch(value["hash"]):
         return None, "page.json hash is 64 lowercase hex"
-    sites = value["network"]
-    if (not isinstance(sites, list) or not all(_site_ok(s) for s in sites)
-            or sites != sorted(set(sites), key=lambda s: s.encode("utf-8"))):
-        return None, "page.json network is a sorted list of site names, each once"
+    for member in ("network", "unused"):
+        sites = value[member]
+        if (not isinstance(sites, list) or not all(_site_ok(s) for s in sites)
+                or sites != sorted(set(sites), key=lambda s: s.encode("utf-8"))):
+            return None, f"page.json {member} is a sorted list of site names, each once"
+    if set(value["network"]) & set(value["unused"]):
+        return None, "page.json lists a site as used and as not used"
     if not isinstance(value["peers"], bool):
         return None, "page.json peers is true or false"
     return value, None
@@ -232,6 +236,8 @@ def _application(files, outer):
         return None, "the application page does not match the fingerprint in page.json"
     return {"id": folder, "name": label["name"], "ui": ui, "ui_path": ui_path, "agent": label.get("agent"),
             "page": page, "hash": stated["hash"], "network": stated["network"], "peers": stated["peers"],
+            "unused": stated["unused"], "found": sites(page),
+            "undeclared": [s for s in sites(page) if s not in stated["network"] and s not in stated["unused"]],
             "in_place": outer is not None}, None
 
 
@@ -413,7 +419,7 @@ def application(page):
 _TAIL = re.compile(r"</body>\s*(?:</html>\s*)?\Z", re.ASCII | re.IGNORECASE)
 
 
-def embed(page, label, network=(), peers=False):
+def embed(page, label, network=(), peers=False, unused=()):
     """Proposal (SPEC section 13): put the container blocks inside an existing page. The page stays the app.
 
     label is the store manifest (a dict; `agent` may be absent). Returns the new page. Taking the region out
@@ -428,10 +434,13 @@ def embed(page, label, network=(), peers=False):
     if not isinstance(label, dict) or not isinstance(label.get("id"), str) or not _APP_ID.fullmatch(label["id"]):
         raise Refused("the label needs an id: lowercase letters, digits and underscores")
     files = {label["id"] + "/manifest.json": R.canonical(label).encode("utf-8"),
-             PAGE_PATH: page_octets(R.Hb("rapp/1:egg", page), network, peers)}
+             PAGE_PATH: page_octets(R.Hb("rapp/1:egg", page), network, peers, unused)}
     facts, why = _application(files, page)
     if why:
         raise Refused(why)
+    if facts["undeclared"]:                              # an application says which sites it uses: never a silent gap
+        raise Refused("the page names sites that are not declared: " + ", ".join(facts["undeclared"])
+                      + ". List each one as used (network) or as named but never contacted (unused).")
     manifest, blocks, orientation, _ = _compose(facts["name"], [("application", facts["name"], files)])
     region = "\n".join([INPLACE_BEGIN, ORIENTATION_OPEN + orientation.decode("ascii") + CLOSE,
                         MANIFEST_OPEN + manifest + CLOSE] + blocks + [INPLACE_END])
@@ -452,18 +461,27 @@ def strip(page):
     return outer
 
 
-_URL_HOST = re.compile(r"(?:https?|wss?):\\?/\\?/([A-Za-z0-9.-]+(?::[0-9]{1,5})?)|(?:stuns?|turns?):([A-Za-z0-9.-]+\.[A-Za-z]{2,}(?::[0-9]{1,5})?)")
+_NAMED = re.compile(r"(?<![A-Za-z0-9])(?=(?:(?:https?|wss?):\\?/\\?/|(?:stuns?|turns?):)([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(:[0-9]+)?)")
+NAMESPACES = ("http://www.w3.org/1998/Math/MathML", "http://www.w3.org/1999/xhtml", "http://www.w3.org/1999/xlink",
+              "http://www.w3.org/2000/svg", "http://www.w3.org/2000/xmlns/", "http://www.w3.org/XML/1998/namespace")
+_NAME_GOES_ON = re.compile(r"[A-Za-z0-9/_.-]")
 
 
 def sites(page):
-    """Outside sites a page names in its text, lowercased and sorted. A help for writing the list, not the list:
-    a name here may be only a link or a comment, and a site reached by code that builds its address is not here."""
-    found = set()
-    for a, b in _URL_HOST.findall(_split(page)[0].decode("utf-8", "replace")):
-        host = (a or b).lower().rstrip(".")
-        if _site_ok(host) and ("." in host or host.split(":")[0] == "localhost"):
-            found.add(host)
-    return sorted(found)
+    """SPEC section 13.3: the sites an application page names in its text, sorted. page: the octets, no region.
+
+    A name is not proof of use (it may be a link or a comment), and a site that code builds at run time is not
+    here. A namespace name (a fixed list) is a name of a format, never an address, and is not counted."""
+    text, found = page.decode("utf-8", "replace"), set()
+    for match in _NAMED.finditer(text):
+        at = match.start()
+        if any(text.startswith(name, at) and not _NAME_GOES_ON.match(text[at + len(name):at + len(name) + 1])
+               for plain in NAMESPACES for name in (plain, plain.replace("/", "\\/"))):
+            continue
+        host, port = match.group(1).lower(), match.group(2) or ""
+        if _site_ok(host + port) and ("." in host or host == "localhost"):
+            found.add(host + port)
+    return sorted(found, key=lambda s: s.encode("utf-8"))
 
 
 def address(page):
@@ -482,7 +500,8 @@ def report(page):
                if files is not None else []}
         if files is not None and part["kind"] == "application":
             facts = application(page)
-            row.update(page=facts["hash"], network=facts["network"], peers=facts["peers"], in_place=facts["in_place"])
+            row.update(page=facts["hash"], network=facts["network"], peers=facts["peers"], in_place=facts["in_place"],
+                       unused=facts["unused"], found=facts["found"], undeclared=facts["undeclared"])
         if files is not None and part["kind"] == "egg":
             egg_manifest, _ = R.read_egg(next(iter(files.values())))
             row["egg_address"] = R.egg_address(egg_manifest)
@@ -582,9 +601,9 @@ def export(page, dest):
                 if path != PAGE_PATH:
                     put(f"apps/{path}", octets)
             have["application"].append(facts["id"])
-            sites = ", ".join(facts["network"]) or "none"
+            used = ", ".join(facts["network"]) or "none"
             left.append(f"apps/{facts['id']}: the store folder as far as the page has it. Outside sites it says it "
-                        f"uses: {sites}. Talks straight to other devices: {'yes' if facts['peers'] else 'no'}."
+                        f"uses: {used}. Named in the page and not declared: {', '.join(facts['undeclared']) or 'none'}. Talks straight to other devices: {'yes' if facts['peers'] else 'no'}."
                         + ("" if facts["agent"] else " It has no agent; the store asks for one (see the store proposal)."))
         elif kind == "agent":
             (path, octets), = files.items()
@@ -668,16 +687,18 @@ def _page_words(text, pattern):
 
 
 def _embed_main(target, options):
-    """embed <page.html> [--publisher @x] [--id --name --version --summary --category] [--network a,b] [--peers|--no-peers]
+    """embed <page.html> [--publisher @x] [--id --name --version --summary --category] [--network a,b] [--unused c,d] [--peers|--no-peers]
 
     In place. The first time, --publisher and --network are needed (--network "" says: no outside site). Later
-    runs keep what the page already says unless an option changes it. Running it twice gives the same file."""
+    runs keep what the page already says unless an option changes it. Running it twice gives the same file.
+    Every site the page names must be in --network (used) or in --unused (named, never contacted), else: refused."""
     given, flags = {}, set()
     while options:
         key = options.pop(0)
         if key in ("--peers", "--no-peers"):
             flags.add(key[2:])
-        elif key in ("--publisher", "--id", "--name", "--version", "--summary", "--category", "--network") and options:
+        elif key in ("--publisher", "--id", "--name", "--version", "--summary", "--category", "--network",
+                     "--unused") and options:
             given[key[2:]] = options.pop(0)
         else:
             raise Refused(_embed_main.__doc__)
@@ -708,8 +729,9 @@ def _embed_main(target, options):
         network = old["network"]
     else:
         raise Refused('the first embed needs --network (use --network "" when the page uses no outside site)')
+    unused = [site for site in given["unused"].split(",") if site] if "unused" in given else (old["unused"] if old else [])
     peers = "no-peers" not in flags and ("peers" in flags or bool(old and old["peers"]))
-    target.write_bytes(embed(octets, label, network, peers))
+    target.write_bytes(embed(octets, label, network, peers, unused))
     print(json.dumps(report(target.read_bytes()), indent=1))
     return 0
 
@@ -726,7 +748,7 @@ def _main(argv):
         print(json.dumps(export(Path(argv[1]).read_bytes(), argv[2]), indent=1))
         return 0
     if len(argv) == 2 and argv[0] == "sites":
-        print("\n".join(sites(Path(argv[1]).read_bytes())))
+        print("\n".join(sites(_split(Path(argv[1]).read_bytes())[0])))
         return 0
     if len(argv) in (2, 3) and argv[0] == "strip":
         page = Path(argv[1]).read_bytes()

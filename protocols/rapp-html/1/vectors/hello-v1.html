@@ -547,6 +547,7 @@ a.save:hover,button.copy:hover{border-color:var(--primary)}
       else {
         net.textContent = (sites.length ? "This app says it uses these outside sites: " + sites.join(", ") + "." : "This app says it uses no outside site.")
           + (stated.peers === true ? " It also connects straight to other people's devices." : "")
+          + (Array.isArray(stated.unused) && stated.unused.length ? " It names these sites and says it never contacts them: " + stated.unused.map(String).join(", ") + "." : "")
           + " This is the packer's word. This page did not test it.";
         box.setAttribute("data-network", sites.join(" "));
         box.setAttribute("data-peers", String(stated.peers === true));

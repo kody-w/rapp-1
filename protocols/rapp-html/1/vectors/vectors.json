@@ -38,8 +38,8 @@
     "schema": "rapp-html/1",
     "title": "Big"
    },
-   "octets": 7033547,
-   "sha256": "eea8b28bb533b67f4edc3eca0e75eeb749cb438541ada115c8fa3850edf44721"
+   "octets": 7033724,
+   "sha256": "1cb42c194ddeffd3cc4e7f4dd9db8469da0e1653b54afa76d2542e6c30a1f092"
   }
  },
  "in_place": {
@@ -47,7 +47,7 @@
    "before_octets": 463,
    "before_sha256": "f3f9c9318794b2aa36dbc55feef01c17de1c6d4669a9e334820a0fa450125809",
    "expect": {
-    "address": "6515eddf200f95fe7ce2889aebd7df20b62714f29d9ba6d5d61762bb99df3208",
+    "address": "8528aa0e68db08b5e52c7d767b57ca2f24345020304a05f0aefe6d71d0a9a890",
     "orientation": {
      "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
      "is_reference_text": true
@@ -60,17 +60,20 @@
         "path": "body_in_script/manifest.json"
        },
        {
-        "hash": "cdbd1bb21f540c60d36dc656cc0ce5131b0fb1125708af7ab520e76065de9b62",
+        "hash": "3d1cd4b7289dd5d88c04d229850ad846f15a6d68d53ac454c890d40fbbbd8065",
         "path": "page.json"
        }
       ],
+      "found": [],
       "in_place": true,
       "kind": "application",
       "name": "Page maker",
       "network": [],
       "page": "b20dad533de5e9904427f9d582e010fe7e632d02c4c2e1128c6e8b05d4de812c",
       "peers": true,
-      "skipped": false
+      "skipped": false,
+      "undeclared": [],
+      "unused": []
      },
      {
       "files": [
@@ -87,14 +90,71 @@
     "schema": "rapp-html/1",
     "title": "Page maker"
    },
-   "octets": 6822,
-   "sha256": "60833c643618e7b3203803d8137101078ba64b640eecc92e2f6ebdd5ae7da23e"
+   "octets": 6838,
+   "sha256": "c7db5b969cf5a6085f93b4f4539189a8a5d8011a9b46b270e01279bb1c24b958"
+  },
+  "named-only.html": {
+   "before_octets": 814,
+   "before_sha256": "9422ebe5fc65ea9321510507c97bc957e5cd71b587eaaa6097b5bcd08634f555",
+   "expect": {
+    "address": "cae1bee82e88e5e730e4ac71c74aa6ccb0aa12ee21e5feff9099fd916011320d",
+    "orientation": {
+     "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+     "is_reference_text": true
+    },
+    "parts": [
+     {
+      "files": [
+       {
+        "hash": "6ce357fc3773fb23516c8d655e0447164aec0a807e5f59e4448725f41992521c",
+        "path": "named_only/manifest.json"
+       },
+       {
+        "hash": "9f7064bf56aa58dafbb0b69fe249925adae563ebe405cce6bbc68debbecc3726",
+        "path": "page.json"
+       }
+      ],
+      "found": [
+       "tiles.example.org",
+       "your-api.example.com"
+      ],
+      "in_place": true,
+      "kind": "application",
+      "name": "Map pin",
+      "network": [
+       "tiles.example.org"
+      ],
+      "page": "da7473559fa54870e105ad75498cc72079f14fa39758f7e11931f5bfdf8e1f6e",
+      "peers": false,
+      "skipped": false,
+      "undeclared": [],
+      "unused": [
+       "your-api.example.com"
+      ]
+     },
+     {
+      "files": [
+       {
+        "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
+        "path": "orientation.txt"
+       }
+      ],
+      "kind": "orientation",
+      "name": "For an AI reading this file",
+      "skipped": false
+     }
+    ],
+    "schema": "rapp-html/1",
+    "title": "Map pin"
+   },
+   "octets": 7207,
+   "sha256": "6bfef8b8ce2b1b4d9a3aacc3edb92b6f1418d105cff378ead4b619e19620840c"
   },
   "no-body-end.html": {
    "before_octets": 155,
    "before_sha256": "6a8eac5dc8e462c2708114cbaebf2ac43a3c94569ab3bbda62e5529cf8443faa",
    "expect": {
-    "address": "e8e8077353aa07a80b6f70e9c2589bd7ef3129330591524dd71c9fb490e0e3c7",
+    "address": "3028263f0409b8a107a479dc5cb23b2ed7402ef89e4441da6bc3cd1fe5cbc53a",
     "orientation": {
      "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
      "is_reference_text": true
@@ -107,17 +167,20 @@
         "path": "no_body_end/manifest.json"
        },
        {
-        "hash": "af8dfe9a9b1b542a0ab1f728628046528ca524adee048bdb51afc556aad5c4e4",
+        "hash": "6e450a8b403b6338902a0abf9f4175ab3470ce3b85d222603cc4ad32bcf2784e",
         "path": "page.json"
        }
       ],
+      "found": [],
       "in_place": true,
       "kind": "application",
       "name": "No end tag",
       "network": [],
       "page": "7ea1e0d3142a8fe484b6bc661c6c23684e19dffc2d675d1cc0d498272b43c9ae",
       "peers": false,
-      "skipped": false
+      "skipped": false,
+      "undeclared": [],
+      "unused": []
      },
      {
       "files": [
@@ -134,14 +197,14 @@
     "schema": "rapp-html/1",
     "title": "No end tag"
    },
-   "octets": 6491,
-   "sha256": "6069a56ed65887a03dd0b46cfc0bf2e23f6aba380f3bbc163b86af32cf4a4ab6"
+   "octets": 6507,
+   "sha256": "3abbba8d124301e49b904b9981754ddd8b20ef115c38cceadd96e3c574449935"
   },
   "outside.html": {
    "before_octets": 910,
    "before_sha256": "d709fd611cd59edf4beffb6c3fb88e8347c694f6435c6969d9721f459486455c",
    "expect": {
-    "address": "fe3c95fdbc1562d4497ffca5e7479f9e0a8976e37c4fbcd268a652fdbce96baf",
+    "address": "daa7f9b4b2d5d5240c83ad4c56de2fe32bde32ca7dba934fed23a2b2a1be1ee8",
     "orientation": {
      "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
      "is_reference_text": true
@@ -154,9 +217,16 @@
         "path": "outside/manifest.json"
        },
        {
-        "hash": "d2c9866684dd0a5764ac9d55ede35b8f198330d4052c469c176b0227626712a6",
+        "hash": "51c7513bc4b7cef71fe2eca60ec393135f08279c8046f61784c3a41779d2e36b",
         "path": "page.json"
        }
+      ],
+      "found": [
+       "api.example.org",
+       "cdn.example.org",
+       "docs.example.com",
+       "fonts.example.net",
+       "live.example.org:8443"
       ],
       "in_place": true,
       "kind": "application",
@@ -169,7 +239,11 @@
       ],
       "page": "54fa632f3fc9f8461a7d162c08a68a8306c2c08548e29984f6d55361092358c7",
       "peers": false,
-      "skipped": false
+      "skipped": false,
+      "undeclared": [],
+      "unused": [
+       "docs.example.com"
+      ]
      },
      {
       "files": [
@@ -186,14 +260,14 @@
     "schema": "rapp-html/1",
     "title": "Sky Notes — shared"
    },
-   "octets": 7542,
-   "sha256": "b03d9727b98418dc34dd83b2db41c1c19fd66b98172e327762cb290f27f1a9da"
+   "octets": 7582,
+   "sha256": "f8c4b7251b908b975354170679c80b5b38ee81e34fea6f836f0e47670e898545"
   },
   "plain.html": {
    "before_octets": 640,
    "before_sha256": "572eef12303fa052f07ff624778854012c0dc9d428b27f89902069dbbb4b5c2d",
    "expect": {
-    "address": "0b4ca2fd59232f88eb0426aa529e80479137ba6226874b3a1180df0a41010c18",
+    "address": "08d128325e2ab4273d1388946a257dbc230d4fb579e0763fadddac7e27e05e5b",
     "orientation": {
      "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
      "is_reference_text": true
@@ -202,7 +276,7 @@
      {
       "files": [
        {
-        "hash": "bebf0a59abfc81d9321104aaeb91a4505241c3d0fd01a8d3b93f3bcaa0774d5a",
+        "hash": "99f216ec6ebce4f68c68f375d37e50b85d9053f70db94bec1dd73286159c53c7",
         "path": "page.json"
        },
        {
@@ -210,13 +284,16 @@
         "path": "plain/manifest.json"
        }
       ],
+      "found": [],
       "in_place": true,
       "kind": "application",
       "name": "Tally",
       "network": [],
       "page": "3692477c60335a9e2e7414c601ac393a786727984043c80e5ae6ef3e07c62f6f",
       "peers": false,
-      "skipped": false
+      "skipped": false,
+      "undeclared": [],
+      "unused": []
      },
      {
       "files": [
@@ -233,14 +310,14 @@
     "schema": "rapp-html/1",
     "title": "Tally"
    },
-   "octets": 7056,
-   "sha256": "584ec6184e718bd4f91d056acbd72a04c7343bc84d5e97ed20b9c944749f9c28"
+   "octets": 7072,
+   "sha256": "0bd418b085754b6bb13c681cb8415212d3b87da87b97cee971730fb5133519ff"
   }
  },
  "pages": {
   "app-packed.html": {
    "expect": {
-    "address": "d3f641f997fc5a20e293f09f93ff7aa38d44c4a40a7ce79044a16216ce7a210c",
+    "address": "d068aec1046cb3ee4819dce8bc72b558751ca9029dce983e474471c90fe48e92",
     "orientation": {
      "hash": "f8517a00b493818b4dd471b9b922efba5e364a88e14f66df11fea847907ec5a4",
      "is_reference_text": true
@@ -257,9 +334,16 @@
         "path": "outside/ui/index.html"
        },
        {
-        "hash": "d2c9866684dd0a5764ac9d55ede35b8f198330d4052c469c176b0227626712a6",
+        "hash": "51c7513bc4b7cef71fe2eca60ec393135f08279c8046f61784c3a41779d2e36b",
         "path": "page.json"
        }
+      ],
+      "found": [
+       "api.example.org",
+       "cdn.example.org",
+       "docs.example.com",
+       "fonts.example.net",
+       "live.example.org:8443"
       ],
       "in_place": false,
       "kind": "application",
@@ -272,7 +356,11 @@
       ],
       "page": "54fa632f3fc9f8461a7d162c08a68a8306c2c08548e29984f6d55361092358c7",
       "peers": false,
-      "skipped": false
+      "skipped": false,
+      "undeclared": [],
+      "unused": [
+       "docs.example.com"
+      ]
      },
      {
       "files": [
@@ -289,8 +377,8 @@
     "schema": "rapp-html/1",
     "title": "Sky Notes — shared"
    },
-   "octets": 45088,
-   "sha256": "e04dfbc4d23fb0ed1aa9f5a1039138b94bebe173952671b4e94dd36f664a6dea"
+   "octets": 45305,
+   "sha256": "9e7f001b1e8164e0045621bcfb808194cd65a3c12c9b51b1dd44dc3408d85934"
   },
   "hello-v1.html": {
    "expect": {
@@ -326,8 +414,8 @@
     "schema": "rapp-html/1",
     "title": "Hello"
    },
-   "octets": 43341,
-   "sha256": "adc1c876c21b3f4e98302cd7f240f233b248d70716cd125414a0bb83a05c68b2"
+   "octets": 43518,
+   "sha256": "321dbf19a5f403ec18539b95a11a13dd151aaf2258e4b752b22df1a09f75433d"
   },
   "hello-v2.html": {
    "expect": {
@@ -378,8 +466,8 @@
     "schema": "rapp-html/1",
     "title": "Hello"
    },
-   "octets": 43773,
-   "sha256": "02315085c1974d895447f9ea762757efb547235a1591e3e2d8ab47ad496bb353"
+   "octets": 43950,
+   "sha256": "7ea9eeba3aaeb51fb1e374dc62d83b183e43b08a92c0b9dbe158e4e7e90bbd0b"
   },
   "rar-easy-mode.html": {
    "expect": {
@@ -419,8 +507,8 @@
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 58286,
-   "sha256": "cfe49a74ee8f8d9391c912b4e155ca37c27ae48a2c296cc182999592da09fe97"
+   "octets": 58463,
+   "sha256": "29d78864a606f8b38142bdfc8a8711d529a7cfee807ef22562d4f5b421b3cbb1"
   },
   "shelf-links-hello.html": {
    "expect": {
@@ -471,8 +559,8 @@
     "schema": "rapp-html/1",
     "title": "A shelf"
    },
-   "octets": 43771,
-   "sha256": "ac34aa257bee507cd1dd685e072980c41f0ab636e48d0e0a6a97ca859180d2a3"
+   "octets": 43948,
+   "sha256": "3ef0a92995a0cf882ea0d472792222fd006024301d63d3a2d6af86196426cfa6"
   },
   "tidy.html": {
    "expect": {
@@ -531,8 +619,8 @@
     "schema": "rapp-html/1",
     "title": "Tidy"
    },
-   "octets": 154075,
-   "sha256": "000061876e90225408cc9b470c5f901246f1de1a5683a7cc4ff5838bdf89f971"
+   "octets": 154252,
+   "sha256": "c5e0a931b0f76f5fae0b4d45255ecc9f9980dc59be8ed3f4115e013796eb81a3"
   },
   "unknown-kind.html": {
    "expect": {
@@ -578,8 +666,8 @@
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 58494,
-   "sha256": "b0fa84130aa0f3f9c2c0cf8badb9c762a009a367e003b83536c5028494c3359b"
+   "octets": 58671,
+   "sha256": "2e1b9e6f0ac91416d42244beb51d42db838ec25f709f8e9f78a1e3e6f4b3e3af"
   }
  },
  "record_only": {
