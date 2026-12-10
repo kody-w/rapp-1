@@ -22,8 +22,8 @@
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 28847,
-   "sha256": "520857aefd7f000379a390cb097f273210f6e176b88ac29ec9ca6709c7a98a5f"
+   "octets": 28870,
+   "sha256": "025a8306e465e2d9b0ed7d3fa17ce162d6c3c1867ebca7976ae4f02daecd0325"
   },
   "tidy.html": {
    "expect": {
@@ -66,8 +66,8 @@
     "schema": "rapp-html/1",
     "title": "Tidy"
    },
-   "octets": 124636,
-   "sha256": "44f4afdd28f8d13e8852048a4fe2188fd600344a43554b08db750eb930b5d75a"
+   "octets": 124659,
+   "sha256": "2b4aba9d25730f887ed5fc7ca9247e743900878fe4e679b86b2d1d775a077dbd"
   },
   "unknown-kind.html": {
    "expect": {
@@ -97,8 +97,8 @@
     "schema": "rapp-html/1",
     "title": "RAR Easy Mode"
    },
-   "octets": 29055,
-   "sha256": "1261e6cb1d42c762aaf9b0c90a74f048cf5708fc1e4a75f0c8470cdd8d8ec24d"
+   "octets": 29078,
+   "sha256": "405e99919bd6c24b9ddfa38c2604327c90eb2c3491dfe54bfa37c90f55a8afb4"
   }
  },
  "record_only": {

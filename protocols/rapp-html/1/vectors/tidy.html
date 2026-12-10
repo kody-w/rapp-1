@@ -219,7 +219,7 @@ details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo
       var parts = manifest.parts.filter(function (p) {
         return Object.prototype.hasOwnProperty.call(KINDS, p.kind);
       }).map(function (p) { return p.files.map(function (f) { return f.hash; }); });
-      window.parent.postMessage({ type: "rapp:install", id: "rapp-html-add", schema: "rapp-html/1", parts: parts }, parentOrigin);
+      window.parent.postMessage({ type: "rapp:invoke", id: "rapp-html-add", args: { action: "add", schema: "rapp-html/1", parts: parts } }, parentOrigin);
     });
     window.addEventListener("message", function (ev) {
       if (ev.source !== window.parent || ev.origin !== parentOrigin || !add.disabled) return;
@@ -230,7 +230,7 @@ details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo
         connected = true;
         add.disabled = false; add.textContent = "Ask host to add";
       }
-      if (requested && d.type === "rapp:install:result" && d.id === "rapp-html-add") {
+      if (requested && d.type === "rapp:invoke:result" && d.id === "rapp-html-add") {
         add.textContent = d.ok === true ? "Host reports it was added." : "It was not added.";
       }
     });

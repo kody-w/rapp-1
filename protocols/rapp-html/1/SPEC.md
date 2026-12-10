@@ -93,11 +93,13 @@ it says in a file it carries.
   "Connect to host" click sends `rapp:get_cartridge` to that origin. It contains no package text.
   An absent or opaque parent origin disables the bridge. Incoming messages must match that origin and parent window.
 - A `rapp:cartridge` response with schema `rapp-cartridge/1.0` and capability `can_install_html: true` enables
-  "Ask host to add". That click sends `{type:"rapp:install",id:"rapp-html-add",schema:"rapp-html/1",parts:[[hash,...],...]}`.
+  "Ask host to add". That click sends
+  `{type:"rapp:invoke",id:"rapp-html-add",args:{action:"add",schema:"rapp-html/1",parts:[[hash,...],...]}}`.
   Each array identifies one known part by its ordered file hashes only; unknown parts are omitted. No title,
-  name, path or chat sentence is sent. This is a staging bridge extension, not existing chat compatibility.
+  name, path or chat sentence is sent. This uses the existing `rapp-cartridge/1.0` invocation bridge;
+  no new bridge message type is defined.
   Unsupported hosts leave installation disabled; there is no chat fallback.
-  The host may return `{type:"rapp:install:result",id:"rapp-html-add",ok:true}` after installation.
+  The host may return `{type:"rapp:invoke:result",id:"rapp-html-add",ok:true}` after installation.
   A request is not consent. The host independently verifies its own snapshot and obtains approval in trusted UI.
 - A Brainstem reads a container with one agent file dropped into `agents/`
   ([`html_cartridge_agent.py`](html_cartridge_agent.py)). The kernel does not change.

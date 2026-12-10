@@ -226,10 +226,10 @@ assert.equal(sent.length,2);
 const request=sent[1];
 assert.equal(request.origin,"https://host.example");
 const manifest=JSON.parse(input.blocks["rapp-html-manifest"]);
-assert.deepEqual(request.data,{type:"rapp:install",id:"rapp-html-add",schema:"rapp-html/1",
-  parts:manifest.parts.map(p=>p.files.map(f=>f.hash))});
+assert.deepEqual(request.data,{type:"rapp:invoke",id:"rapp-html-add",args:{action:"add",schema:"rapp-html/1",
+  parts:manifest.parts.map(p=>p.files.map(f=>f.hash))}});
 assert.ok(!JSON.stringify(request).includes("Untrusted"));
-const result={type:"rapp:install:result",id:"rapp-html-add",ok:true};
+const result={type:"rapp:invoke:result",id:"rapp-html-add",ok:true};
 message(result,{});
 message(result,parent,"https://other.example");
 assert.equal(button.textContent,"Requested. Approval is in the host.");
@@ -249,7 +249,7 @@ assert.equal(sent.length,2);
         page = (VECTORS / "unknown-kind.html").read_bytes()
         self.run_view("""
 const button=host.children[0]; button.click(); message(capability); button.click();
-assert.equal(sent[1].data.parts.length,1);
+assert.equal(sent[1].data.args.parts.length,1);
 """, page=page)
         page = C.pack("A", [("agent", "A", {"a_agent.py": AGENT})])
         self.run_view("assert.equal(host.children.length,0); assert.equal(sent.length,0);",
