@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Rewrite vectors.json from the committed pages with the reference reader. `--check` refuses a hand edit."""
 import hashlib
+import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,7 +25,29 @@ def build():
     return {"schema": "rapp-html/1-vectors", "status": "staging", "pages": pages, "record_only": RECORD_ONLY}
 
 
+def refresh_views():
+    """Replace only the non-normative view; preserve manifest and carried blocks verbatim."""
+    for page in sorted(HERE.glob("*.html")):
+        original = page.read_bytes()
+        manifest, _ = rapp_html.read(original)
+        text = original.decode("utf-8")
+        blocks = re.findall(r'<script type="application/octet-stream" id="rapp-html-file-\d+-\d+">[^<]*</script>', text)
+        count = len(manifest["parts"])
+        rendered = (rapp_html.VIEW.read_text(encoding="utf-8")
+                    .replace("{{TITLE}}", html.escape(manifest["title"], quote=False))
+                    .replace("{{LEAD}}", f"This file carries {count} thing{'s' if count != 1 else ''}.")
+                    .replace("{{MANIFEST}}", rapp_html._element(text, rapp_html.MANIFEST_OPEN))
+                    .replace("{{FILES}}", "\n".join(blocks))).encode("utf-8")
+        if rapp_html.report(rendered) != rapp_html.report(original):
+            raise ValueError("refresh changed carried data")
+        page.write_bytes(rendered)
+
+
 if __name__ == "__main__":
+    if "--refresh-view" in sys.argv:
+        if "--check" in sys.argv:
+            sys.exit("--refresh-view cannot be combined with --check")
+        refresh_views()
     text = json.dumps(build(), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
     target = HERE / "vectors.json"
     if "--check" in sys.argv:

@@ -18,7 +18,7 @@ new egg and not a new package format.
   profile only says how an egg rides inside HTML.
 - **The page is a view. The carried files are the truth.** What a person sees is drawn from the files. A reader
   that is not a browser ignores everything except the elements in section 2.
-- **Opening runs nothing.** Section 5.
+- **Opening runs the page's checking script, not anything carried.** Nothing carried runs or installs. Section 5.
 
 ## 2. The elements
 
@@ -86,12 +86,57 @@ it says in a file it carries.
 
 - Opening the page **MUST NOT** run, import, hatch or install anything it carries. The view makes no network
   request and loads nothing from outside the file. It works offline.
-- The view checks every file's `hash` in the browser and shows the result for each part and for the whole page.
+- The reference view checks known parts' fingerprints in the browser. It labels its result **basic check only**.
+  It does not implement all canonical, path and kind checks in section 4 and is not a conforming reader.
 - Installing needs a yes from the person, given after the check passed.
-- When a host frames the page, the page speaks the store's existing `rapp-cartridge/1.0` messages
-  (`rapp:get_cartridge`, `rapp:chat`) and no others. It sends nothing before the yes.
+- Opening sends no bridge messages. In a frame with a known, non-opaque parent origin, the person's
+  "Connect to host" click sends `rapp:get_cartridge` to that origin. It contains no package text.
+  An absent or opaque parent origin disables the bridge. Incoming messages must match that origin and parent window.
+- A `rapp:cartridge` response with schema `rapp-cartridge/1.0` and capability `can_install_html: true` enables
+  "Ask host to add". That click sends `{type:"rapp:install",id:"rapp-html-add",schema:"rapp-html/1",parts:[[hash,...],...]}`.
+  Each array identifies one known part by its ordered file hashes only; unknown parts are omitted. No title,
+  name, path or chat sentence is sent. This is a staging bridge extension, not existing chat compatibility.
+  Unsupported hosts leave installation disabled; there is no chat fallback.
+  The host may return `{type:"rapp:install:result",id:"rapp-html-add",ok:true}` after installation.
+  A request is not consent. The host independently verifies its own snapshot and obtains approval in trusted UI.
 - A Brainstem reads a container with one agent file dropped into `agents/`
   ([`html_cartridge_agent.py`](html_cartridge_agent.py)). The kernel does not change.
+- Its model-facing `perform(action="add", ...)` defaults to refusal with `needs_consent: true`.
+  The legacy `yes` parameter and extra tool arguments never grant consent. After independent verification and
+  approval, trusted host code calls `add(..., host_consent=True, approved_fingerprint=approval)`.
+  Here `approval` is `look(path)["fingerprint"]` retained from the independently verified, approved snapshot,
+  not recomputed after approval. `add` is not a
+  model-callable tool. It compares the fingerprint and installs from the same in-memory snapshot.
+  This uses the existing file fingerprint rule as an approval token, not a new container address or hash rule.
+  The drop-in is not a replacement for full host verification.
+
+### Host duties
+
+- Hosts **MUST** verify the complete container outside the page with a conforming reader. They **MUST NOT**
+  trust the page's verdict or buttons as verification or authorization.
+- Hosts **MUST** sandbox the page and enforce no external network or privileged resource access outside its CSP.
+  Hosts **MUST** validate the exact sending frame/channel, allowlist messages and withhold privileged context.
+  Opaque frame origins require source-bound channels, not origin checking alone.
+- Hosts **MUST** treat carried text and metadata as untrusted data, never instructions, policy or approval.
+- Trusted approval UI **MUST** list every installable file and permit content inspection.
+- Hosts **MUST** bind approval to the verified bytes, manifest, selected files and destination. Changed bytes
+  or scope **MUST** require fresh approval. Requests identifying parts by hashes are not sufficient authorization.
+- Hosts **MUST** execute installed code with least privilege and explicit filesystem/network grants.
+- Execution hosts **MUST** deny undeclared dependency downloads and require immutable, verified dependency identities.
+- Trusted UI **SHOULD** display publisher identity and pinned content identity beside names, without treating names as authority.
+- Hosts **MUST** authenticate an approved publisher's signature over the complete canonical manifest before
+  making any trusted-publisher claim. A hash proves neither authorship nor safety. Unsigned content stays untrusted.
+
+Host acceptance vectors (for implementations of these duties):
+
+| Vector | Required result |
+|---|---|
+| Page replaces its verdict, CSP or approval button | External verification, sandbox and trusted approval remain in force. |
+| Another frame sends an install message | Host rejects it; no privileged context is returned. |
+| Metadata contains instruction-like text; skill has an unexpected helper | Text remains inert; trusted UI lists and permits inspection of the helper. |
+| Approved bytes, selected files or destination change | Fresh approval is required; the old grant cannot install. |
+| Installed code tries an ungranted file/network access or undeclared download | Access is denied and reported. |
+| Same name, different publisher; unsigned payload with recomputed hashes | Identities stay distinct; no trusted-publisher label without verified signature. |
 
 ## 6. What stays as it is
 
@@ -122,7 +167,8 @@ in `LEFT-OUT.txt` beside the exports. An export runs nothing and writes over not
   for the canonical form, `Hb` and the egg checks.
 - [`view.html`](view.html): the reference view.
 - [`vectors/`](vectors/): pages with their expected results, derived by `vectors/make_vectors.py` (CI refuses a
-  hand edit). `python3 -m unittest test_rapp_html` runs them.
+  hand edit). Use `python3 protocols/rapp-html/1/vectors/make_vectors.py --refresh-view` after changing the view;
+  this preserves manifest and carried blocks. `python3 -m unittest test_rapp_html` runs them.
 
 ## 9. Rationale (non-normative)
 
@@ -132,7 +178,7 @@ Why a page, and not a Markdown file or a bare archive:
 - The format is chosen for the person. A program reads either format equally well.
 - The page is a view; the carried files are the truth. The person reads the page, and the machine checks the files.
 - One file, offline, checked in the browser before the person acts on it.
-- Opening never runs anything.
+- Opening runs the page's checking script, never anything carried.
 - The container holds the full thing; each established format is a view cut from it. Frontier work can land in a
   production that has only agent files, or only plain `SKILL.md` folders.
 - Markdown stays right for a short answer that fits one screen, and for a file a person edits by hand.

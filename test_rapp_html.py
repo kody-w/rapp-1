@@ -3,11 +3,13 @@ import base64
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import rapp as R
 import rapp_html as C
@@ -155,6 +157,114 @@ class Rules(unittest.TestCase):
         for banned in ("http://", "https://", "fetch(", "XMLHttpRequest", "import(", "eval(", "new Function", "src="):
             self.assertNotIn(banned, view, banned)
 
+    def test_reference_verification_is_independent_of_the_view(self):
+        changed = self.page.replace(b"Checked fingerprints match", b"Untrusted page claim")
+        self.assertNotEqual(changed, self.page)
+        self.assertEqual(C.report(changed), C.report(self.page))
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is needed to exercise the reference view")
+class BrowserBridge(unittest.TestCase):
+    def run_view(self, actions, page=None, referrer="https://host.example/frame", framed=True):
+        page = page or C.pack("Untrusted title", [("agent", "Untrusted name", {"a_agent.py": AGENT})])
+        text = page.decode()
+        blocks = dict(re.findall(r'<script [^>]*id="([^"]+)">(.*?)</script>', text, re.S))
+        script = re.findall(r"<script>(.*?)</script>", text, re.S)[-1]
+        runner = r"""
+const vm = require("node:vm"), assert = require("node:assert/strict");
+const input = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+class Element {
+  constructor(text="") { this.textContent=text; this.children=[]; this.attrs={}; this.events={}; this.disabled=false; }
+  appendChild(e) { this.children.push(e); return e; }
+  setAttribute(k,v) { this.attrs[k]=v; }
+  getAttribute(k) { return this.attrs[k]; }
+  addEventListener(k,f) { this.events[k]=f; }
+  click() { if (!this.disabled && this.events.click) this.events.click(); }
+}
+const elements = {};
+for (const [id,text] of Object.entries(input.blocks)) elements[id] = new Element(text);
+for (const id of ["verdict","parts","host"]) elements[id] = new Element();
+const sent=[], listeners={};
+const parent={postMessage:(data,origin)=>sent.push({data:JSON.parse(JSON.stringify(data)),origin})};
+const window={parent, addEventListener:(type,fn)=>listeners[type]=fn};
+if (!input.framed) window.parent=window;
+const document={referrer:input.referrer, documentElement:new Element(),
+  getElementById:id=>elements[id], createElement:()=>new Element()};
+vm.runInNewContext(input.script, {window,document,URL,TextEncoder,TextDecoder,Uint8Array,
+  DataView,Int32Array,atob,Blob,setTimeout});
+const host=elements.host;
+const capability={type:"rapp:cartridge",schema:"rapp-cartridge/1.0",capabilities:{can_install_html:true}};
+function message(data,source=parent,origin="https://host.example") {
+  if(listeners.message) listeners.message({data,source,origin});
+}
+eval(input.actions);
+"""
+        done = subprocess.run(["node", "-e", runner], input=json.dumps({
+            "blocks": blocks, "script": script, "actions": actions,
+            "referrer": referrer, "framed": framed,
+        }), text=True, capture_output=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_bridge_waits_for_click_and_sends_only_hashes_to_parent(self):
+        self.run_view(r"""
+assert.equal(sent.length,0);
+const button=host.children[0];
+message(capability);
+assert.equal(button.textContent,"Connect to host");
+button.click();
+assert.deepEqual(sent,[{data:{type:"rapp:get_cartridge"},origin:"https://host.example"}]);
+message(capability,{});
+message(capability,parent,"https://other.example");
+assert.equal(button.disabled,true);
+message({...capability,capabilities:{can_post_chat:true}});
+assert.equal(button.disabled,true);
+message(capability);
+assert.equal(button.disabled,false);
+assert.equal(sent.length,1);
+button.click();
+assert.equal(sent.length,2);
+const request=sent[1];
+assert.equal(request.origin,"https://host.example");
+const manifest=JSON.parse(input.blocks["rapp-html-manifest"]);
+assert.deepEqual(request.data,{type:"rapp:install",id:"rapp-html-add",schema:"rapp-html/1",
+  parts:manifest.parts.map(p=>p.files.map(f=>f.hash))});
+assert.ok(!JSON.stringify(request).includes("Untrusted"));
+const result={type:"rapp:install:result",id:"rapp-html-add",ok:true};
+message(result,{});
+message(result,parent,"https://other.example");
+assert.equal(button.textContent,"Requested. Approval is in the host.");
+message(result);
+assert.equal(button.textContent,"Host reports it was added.");
+button.click();
+assert.equal(sent.length,2);
+""")
+
+    def test_bridge_is_disabled_without_a_known_parent_origin(self):
+        for referrer in ("", "file:///container.html"):
+            self.run_view("assert.equal(sent.length,0); assert.equal(host.children.length,0);",
+                          referrer=referrer)
+        self.run_view("assert.equal(sent.length,0); assert.equal(host.children.length,0);", framed=False)
+
+    def test_unknown_parts_are_never_requested_and_bad_hashes_disable_bridge(self):
+        page = (VECTORS / "unknown-kind.html").read_bytes()
+        self.run_view("""
+const button=host.children[0]; button.click(); message(capability); button.click();
+assert.equal(sent[1].data.parts.length,1);
+""", page=page)
+        page = C.pack("A", [("agent", "A", {"a_agent.py": AGENT})])
+        self.run_view("assert.equal(host.children.length,0); assert.equal(sent.length,0);",
+                      page=_flip(page, _blocks(page)[0], 0))
+
+    def test_basic_view_does_not_claim_full_reader_validation(self):
+        page = _with_manifest(C.pack("A", [("agent", "A", {"a_agent.py": AGENT})]),
+                              lambda m: m["parts"][0]["files"][0].update(path="../a_agent.py"))
+        with self.assertRaises(C.Refused):
+            C.read(page)
+        self.run_view("""
+assert.ok(elements.verdict.textContent.includes("basic check only"));
+assert.ok(elements.verdict.textContent.includes("Host verification required"));
+""", page=page)
+
 
 class ConvertDown(unittest.TestCase):
     def test_every_established_format_comes_out_of_the_vector(self):
@@ -204,20 +314,77 @@ class DropInAgent(unittest.TestCase):
         self.mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.mod)
 
-    def test_look_writes_nothing_and_add_needs_a_yes(self):
+    def test_look_writes_nothing_and_add_needs_host_consent(self):
         page = VECTORS / "tidy.html"
         with tempfile.TemporaryDirectory() as tmp:
             agents = Path(tmp) / "agents"
             agents.mkdir()
             self.assertTrue(self.mod.look(str(page))["ok"])
             self.assertFalse(self.mod.add(str(page), "", str(agents))["ok"])
+            self.assertFalse(self.mod.add(str(page), "yes", str(agents))["ok"])
             self.assertEqual(list(agents.iterdir()), [])
-            done = self.mod.add(str(page), "yes", str(agents), str(Path(tmp) / "held"))
+            approval = self.mod.look(str(page))["fingerprint"]
+            done = self.mod.add(str(page), "", str(agents), str(Path(tmp) / "held"),
+                                host_consent=True, approved_fingerprint=approval)
             self.assertEqual(done["added"], ["tidy_agent.py"])
             _, parts = C.read(page.read_bytes())
             self.assertEqual((agents / "tidy_agent.py").read_bytes(), parts[1]["tidy_agent.py"])
             self.assertEqual((Path(tmp) / "held" / "part-0" / "tidy.egg").read_bytes(), parts[0]["tidy.egg"])
-            self.assertEqual(self.mod.add(str(page), "yes", str(agents))["kept"], ["tidy_agent.py"])
+            self.assertEqual(self.mod.add(str(page), "", str(agents),
+                                         host_consent=True, approved_fingerprint=approval)["kept"], ["tidy_agent.py"])
+
+    def test_model_arguments_cannot_grant_host_consent(self):
+        agent = self.mod.HtmlCartridgeAgent()
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(self.mod, "__file__", str(Path(tmp) / "html_cartridge_agent.py")):
+                result = json.loads(agent.perform(
+                    action="add", path=str(VECTORS / "tidy.html"), yes="yes", host_consent=True,
+                    approved_fingerprint=self.mod.look(str(VECTORS / "tidy.html"))["fingerprint"]))
+            self.assertFalse(result["ok"])
+            self.assertTrue(result["needs_consent"])
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_install_uses_the_approved_in_memory_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "page.html"
+            page.write_bytes(C.pack("First", [("agent", "A", {"a_agent.py": AGENT})]))
+            inspected = self.mod._inspect(str(page))
+            replacement = C.pack("Second", [("agent", "B", {"b_agent.py": b"# Different bytes\n"})])
+
+            def replace_after_inspection(path):
+                page.write_bytes(replacement)
+                return inspected
+
+            with mock.patch.object(self.mod, "_inspect", side_effect=replace_after_inspection):
+                result = self.mod.add(str(page), "", tmp, host_consent=True,
+                                      approved_fingerprint=inspected[0]["fingerprint"])
+            self.assertTrue(result["ok"])
+            self.assertEqual((Path(tmp) / "a_agent.py").read_bytes(), AGENT)
+            self.assertFalse((Path(tmp) / "b_agent.py").exists())
+
+    def test_changed_approval_snapshot_needs_fresh_consent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "page.html"
+            page.write_bytes(C.pack("First", [("agent", "A", {"a_agent.py": AGENT})]))
+            approval = self.mod.look(str(page))["fingerprint"]
+            page.write_bytes(C.pack("Second", [("agent", "A", {"a_agent.py": AGENT})]))
+            result = self.mod.add(str(page), "yes", tmp, host_consent=True, approved_fingerprint=approval)
+            self.assertTrue(result["needs_consent"])
+            self.assertFalse((Path(tmp) / "a_agent.py").exists())
+
+    def test_skill_without_root_skill_md_is_rejected(self):
+        page = C.pack("Skill", [("skill", "S", {"SKILL.md": b"# Instructions"})])
+        page = _with_manifest(page, lambda m: m["parts"][0]["files"][0].update(path="README.md"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "page.html"
+            path.write_bytes(page)
+            with self.assertRaises(C.Refused):
+                C.read(page)
+            self.assertFalse(self.mod.look(str(path))["ok"])
+            result = self.mod.add(str(path), "yes", tmp, str(Path(tmp) / "held"),
+                                  host_consent=True, approved_fingerprint=self.mod.look(str(path))["fingerprint"])
+            self.assertFalse(result["ok"])
+            self.assertFalse((Path(tmp) / "held").exists())
 
     def test_a_changed_page_adds_nothing(self):
         page = (VECTORS / "tidy.html").read_bytes()
