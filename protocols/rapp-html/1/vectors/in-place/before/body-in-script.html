@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Page maker</title></head>
+<body>
+<h1>Page maker</h1>
+<button id="make">Make a page</button>
+<pre id="out"></pre>
+<script>
+// This page writes other pages. The text below holds a closing body tag inside a string.
+var made = "<!DOCTYPE html><html><body><p>Made here.</p></body></html>";
+document.getElementById("make").onclick = function () { document.getElementById("out").textContent = made; };
+</script>

@@ -108,6 +108,7 @@ details.fold>.code{border-radius:0 0 10px 10px;margin:0}
 .view audio{display:block;width:100%}
 .view img{display:block;max-width:100%;border-radius:10px}
 .view .cap{color:var(--soft);font-size:14px;margin:8px 0 0}
+.part .net{font-size:15px;margin:4px 0 12px}
 iframe.locked{display:block;width:100%;height:620px;border:0;background:#fff;border-radius:0 0 10px 10px}
 .tree{list-style:none;margin:0;padding:0;font:13.5px/1.7 ui-monospace,Menlo,Consolas,monospace}
 .tree li{display:flex;gap:10px;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--line);padding:2px 0}
@@ -448,7 +449,7 @@ a.save:hover,button.copy:hover{border-color:var(--primary)}
     return box;
   }
   var KINDS = { egg: "Egg", agent: "Agent", skill: "Skill", card: "Card", legacy: "Older egg",
-    link: "Link to another container", replaces: "Replaces an older version" };
+    link: "Link to another container", replaces: "Replaces an older version", application: "App" };
   function knownKind(kind) { return kind === "orientation" || Object.prototype.hasOwnProperty.call(KINDS, kind); }
   var root = document.documentElement, verdict = $("verdict");
   var listEl = $("parts"), jump = $("jump"), manifest, bad = 0, good = 0, skipped = 0, will = "", skillText = "", n = 0;
@@ -493,6 +494,8 @@ a.save:hover,button.copy:hover{border-color:var(--primary)}
       listEl.appendChild(box);
       return;
     }
+    var net = el("p", "net"), stated = null, label = null;             // section 13: what the app says it uses
+    if (part.kind === "application") box.appendChild(net);
     files.forEach(function (f, fi) {
       var got = "", bytes = null;
       try {
@@ -508,6 +511,12 @@ a.save:hover,button.copy:hover{border-color:var(--primary)}
       add(left, name, el("div", "meta", bytes ? size(bytes.length) : ""));
       tools.appendChild(el("span", match ? "ok" : "no", match ? "Fingerprint matches" : "Changed. Do not use it."));
       add(more, el("summary", null, "Details"), el("code", null, "fingerprint " + f.hash), el("code", null, "stated type " + f.media_type + (bytes ? " · " + num(bytes.length) + " bytes" : "")));
+      if (match && part.kind === "application") {
+        try {
+          if (path === "page.json") stated = JSON.parse(text(bytes));
+          else if (/^[a-z][a-z0-9_]*\/manifest\.json$/.test(path)) label = { id: path.split("/")[0], ui: JSON.parse(text(bytes)).ui };
+        } catch (e) { ok = false; }
+      }
       if (!match) ok = false;
       else {
         var file = { path: path, bytes: bytes, media_type: f.media_type }, isSkill = part.kind === "skill" && path === "SKILL.md";
@@ -533,6 +542,19 @@ a.save:hover,button.copy:hover{border-color:var(--primary)}
       card.appendChild(more);
       box.appendChild(card);
     });
+    if (part.kind === "application") {
+      var sites = stated && Array.isArray(stated.network) ? stated.network.map(String) : null;
+      var page = label && files.filter(function (f) { return f.path === label.id + "/" + label.ui; })[0];
+      if (!sites || !page || page.hash !== stated.hash) ok = false;       // the carried page is the one page.json names
+      else {
+        net.textContent = (sites.length ? "This app says it uses these outside sites: " + sites.join(", ") + "." : "This app says it uses no outside site.")
+          + (stated.peers === true ? " It also connects straight to other people's devices." : "")
+          + (Array.isArray(stated.unused) && stated.unused.length ? " It names these sites and says it never contacts them: " + stated.unused.map(String).join(", ") + "." : "")
+          + " This is the packer's word. This page did not test it.";
+        box.setAttribute("data-network", sites.join(" "));
+        box.setAttribute("data-peers", String(stated.peers === true));
+      }
+    }
     if (!files.length) ok = false;
     if (ok) good++; else bad++;
     state.setAttribute("data-state", ok ? "pass" : "fail");

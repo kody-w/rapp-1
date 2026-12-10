@@ -8,6 +8,9 @@ egg, with the same SPEC §9.1 address. This module never re-specifies an egg; it
     python3 rapp_html.py verify out.html
     python3 rapp_html.py unpack out.html ./somewhere
     python3 rapp_html.py export out.html ./somewhere     # each established format, cut from the container
+    python3 rapp_html.py embed app.html --publisher @me --network cdn.example.org   # SPEC section 13: the page
+    python3 rapp_html.py strip app.html                  # itself is the app; strip gives the first octets back
+    python3 rapp_html.py sites app.html                  # outside sites the page names, to help write --network
 
 Standard library only. Nothing here runs or installs what a page carries.
 """
@@ -34,10 +37,22 @@ MANIFEST_OPEN = '<script type="application/json" id="rapp-html-manifest">'
 FILE_OPEN = '<script type="application/octet-stream" id="rapp-html-file-%d-%d">'
 CLOSE = "</script>"
 KINDS = ("egg", "agent", "skill", "card", "legacy", "orientation",
-         "link", "replaces")                             # exact match; any other kind is skipped, never guessed
+         "link", "replaces", "application")              # exact match; any other kind is skipped, never guessed
 POINTERS = {"link": "link.json", "replaces": "replaces.json"}   # proposal (SPEC section 12): one container names another
 _QUIET = ("orientation", "link", "replaces")            # about the container, not things it carries
 CARD_SCHEMA = "rapp-agent-card/1"
+# Proposal (SPEC section 13): an application, and the in-place form where the page itself is the application.
+INPLACE_BEGIN = "<!--rapp-html/1 in-place: begin-->"
+INPLACE_END = "<!--rapp-html/1 in-place: end-->"
+FILE_PREFIX = '<script type="application/octet-stream" id="rapp-html-file-'
+APPLICATION_SCHEMA = "rapp-application/1.0"             # the store label (RAPP_Store SPEC section 2), unchanged
+PAGE_PATH = "page.json"
+_APP_ID = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
+_SITE_LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+_SITE = re.compile(_SITE_LABEL + r"(?:\." + _SITE_LABEL + r")*(?::([1-9][0-9]{0,4}))?", re.ASCII)
+_REGION_ELEMENT = re.compile(r'<script type="(?:text/plain" id="rapp-html-orientation|application/json" id="rapp-html-manifest'
+                             r'|application/octet-stream" id="rapp-html-file-(0|[1-9][0-9]*)-(0|[1-9][0-9]*))">[^<]*</script>')
+_HEX64 = re.compile(r"[0-9a-f]{64}", re.ASCII)
 _MEDIA = {".py": "text/x-python", ".md": "text/markdown", ".json": "application/json",
           ".agentcard": "application/json", ".txt": "text/plain", ".html": "text/html", ".csv": "text/csv",
           ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
@@ -135,11 +150,110 @@ def _kind_problem(kind, files):
         if paths != [POINTERS[kind]]:
             return f"a {kind} part is exactly one {POINTERS[kind]}"
         return _pointer_problem(files[paths[0]])
+    if kind == "application":
+        return _application(files, None)[1]
     return None                                          # legacy: opaque, only its fingerprint is checked
 
 
-def pack(title, parts):
-    """parts: [(kind, name, {relative_path: octets})]. Returns the page as bytes, or refuses."""
+def page_octets(page_hash, network=(), peers=False, unused=()):
+    """The one `page.json` of an application part: the page's fingerprint and the outside sites it says it uses."""
+    order = lambda sites: sorted(set(sites), key=lambda s: s.encode("utf-8"))   # noqa: E731
+    value = {"hash": page_hash, "network": order(network), "peers": bool(peers), "unused": order(unused)}
+    octets = R.canonical(value).encode("utf-8")
+    if _page_json(octets)[1]:
+        raise Refused(_page_json(octets)[1])
+    return octets
+
+
+def _site_ok(site):
+    found = _SITE.fullmatch(site) if isinstance(site, str) and len(site) <= 255 else None
+    return bool(found) and (found.group(1) is None or int(found.group(1)) <= 65535)
+
+
+def _page_json(octets):
+    """Returns (value, None) or (None, reason)."""
+    try:
+        value = R._strict_json(octets)
+        if R.canonical(value).encode("utf-8") != octets:
+            return None, "page.json is not in canonical form"
+    except (ValueError, TypeError, RecursionError):
+        return None, "page.json is not a SPEC §4 value"
+    if not isinstance(value, dict) or set(value) != {"hash", "network", "peers", "unused"}:
+        return None, "page.json has exactly the members hash, network, peers, unused"
+    if not isinstance(value["hash"], str) or not _HEX64.fullmatch(value["hash"]):
+        return None, "page.json hash is 64 lowercase hex"
+    for member in ("network", "unused"):
+        sites = value[member]
+        if (not isinstance(sites, list) or not all(_site_ok(s) for s in sites)
+                or sites != sorted(set(sites), key=lambda s: s.encode("utf-8"))):
+            return None, f"page.json {member} is a sorted list of site names, each once"
+    if set(value["network"]) & set(value["unused"]):
+        return None, "page.json lists a site as used and as not used"
+    if not isinstance(value["peers"], bool):
+        return None, "page.json peers is true or false"
+    return value, None
+
+
+def _application(files, outer):
+    """The rule of the `application` kind (SPEC section 13). files: the carried {path: octets}.
+
+    outer is None in a packed container: the application page is carried. In the in-place form outer is the page
+    with the region removed: it is the application page and is not carried. Returns (facts, None) or (None, reason)."""
+    if PAGE_PATH not in files:
+        return None, "an application part has page.json at the root"
+    roots = {path.split("/")[0] for path in files if path != PAGE_PATH}
+    if len(roots) != 1 or any("/" not in path for path in files if path != PAGE_PATH):
+        return None, "an application part is page.json and one folder named by the application id"
+    folder = roots.pop()
+    label_path = folder + "/manifest.json"
+    if not _APP_ID.fullmatch(folder) or label_path not in files:
+        return None, "the application folder is named by its id and holds manifest.json"
+    try:
+        label = R._strict_json(files[label_path])        # a SPEC §4 value: no member twice; any spacing
+    except (ValueError, TypeError, RecursionError):
+        return None, "the application manifest.json is not a SPEC §4 value"
+    if (not isinstance(label, dict) or label.get("schema") != APPLICATION_SCHEMA or label.get("id") != folder
+            or not isinstance(label.get("name"), str) or not label["name"]):
+        return None, f"manifest.json needs schema {APPLICATION_SCHEMA}, the id of its folder, and a name"
+    ui = label.get("ui")
+    if not isinstance(ui, str) or not R._path_valid(ui) or "<" in ui or ui == "manifest.json":
+        return None, "manifest.json ui is a relative path to the application page"
+    if "agent" in label and (not isinstance(label["agent"], str) or not label["agent"]):
+        return None, "manifest.json agent, when present, is a relative path"
+    stated, why = _page_json(files[PAGE_PATH])
+    if why:
+        return None, why
+    ui_path = folder + "/" + ui
+    if outer is None:
+        if ui_path not in files:
+            return None, f"a packed application carries its page at {ui_path}"
+        page = files[ui_path]
+    else:
+        if ui_path in files:
+            return None, "an in-place application does not carry its page a second time"
+        page = outer
+    if R.Hb("rapp/1:egg", page) != stated["hash"]:
+        return None, "the application page does not match the fingerprint in page.json"
+    return {"id": folder, "name": label["name"], "ui": ui, "ui_path": ui_path, "agent": label.get("agent"),
+            "page": page, "hash": stated["hash"], "network": stated["network"], "peers": stated["peers"],
+            "unused": stated["unused"], "found": sites(page),
+            "undeclared": [s for s in sites(page) if s not in stated["network"] and s not in stated["unused"]],
+            "in_place": outer is not None}, None
+
+
+def _split(page):
+    """(application page, region) for the in-place form; (page, None) for a page without the two marks."""
+    begin, end = INPLACE_BEGIN.encode("ascii"), INPLACE_END.encode("ascii")
+    if begin not in page and end not in page:
+        return page, None
+    if page.count(begin) != 1 or page.count(end) != 1 or page.index(begin) > page.index(end):
+        raise Refused("the in-place marks occur exactly once each, begin before end")
+    start, stop = page.index(begin), page.index(end) + len(end)
+    return page[:start] + page[stop:], page[start:stop]
+
+
+def _compose(title, parts):
+    """The manifest text and the file elements for these parts. The orientation part is added here, always last."""
     if not _text_ok(title):
         raise Refused("title must be a non-empty NFC string without '<'")
     entries, blocks = [], []
@@ -159,19 +273,24 @@ def pack(title, parts):
         paths = sorted(files, key=lambda p: p.encode("utf-8"))
         if not all(R._path_valid(p) for p in paths) or any("<" in p for p in paths):
             raise Refused("a path breaks the SPEC §9.1 path grammar")
-        why = _kind_problem(kind, files)
-        if why:
-            raise Refused(f"part {pi} ({kind}): {why}")
         rows = []
         for fi, path in enumerate(paths):
             rows.append({"path": path, "hash": R.Hb("rapp/1:egg", files[path]),
                          "media_type": media_type(path), "encoding": "base64"})
             blocks.append((FILE_OPEN % (pi, fi)) + base64.b64encode(files[path]).decode("ascii") + CLOSE)
         entries.append({"kind": kind, "name": name, "files": rows})
-    if not entries:
-        raise Refused("a container carries at least one part")
     manifest = R.canonical({"schema": SCHEMA, "title": title, "parts": entries})
-    n = sum(1 for entry in entries if entry["kind"] not in _QUIET)
+    return manifest, blocks, orientation, sum(1 for entry in entries if entry["kind"] not in _QUIET)
+
+
+def pack(title, parts):
+    """parts: [(kind, name, {relative_path: octets})]. Returns the page as bytes, or refuses."""
+    for pi, (kind, _, files) in enumerate(parts):
+        why = _kind_problem(kind, files) if kind in KINDS and kind != "orientation" and isinstance(files, dict) \
+            and files and all(isinstance(v, bytes) for v in files.values()) else None
+        if why:
+            raise Refused(f"part {pi} ({kind}): {why}")
+    manifest, blocks, orientation, n = _compose(title, parts)
     page = (VIEW.read_text(encoding="utf-8")
             .replace("{{TITLE}}", html.escape(title, quote=False))
             .replace("{{LEAD}}", f"This file carries {n} thing{'s' if n != 1 else ''}.")
@@ -197,10 +316,18 @@ def read(page):
     """Check a page. Returns (manifest, parts); parts[i] is {path: octets}, or None for a skipped kind.
 
     Whole refusal (Refused) when the manifest is malformed or any part of a registered kind fails."""
+    outer, region = _split(page)                         # SPEC section 13: the page itself may be the application
     try:
         text = page.decode("utf-8")
     except UnicodeDecodeError:
         raise Refused("the page is not UTF-8") from None
+    if region is not None:
+        rest = outer.decode("utf-8")
+        if MANIFEST_OPEN in rest or ORIENTATION_OPEN in rest or FILE_PREFIX in rest:
+            raise Refused("in the in-place form every container element stands between the two marks")
+        inner = region.decode("utf-8")[len(INPLACE_BEGIN):-len(INPLACE_END)]
+        if not re.fullmatch(r"\n(?:" + _REGION_ELEMENT.pattern + r"\n)+", inner):
+            raise Refused("the in-place region holds only the two marks, container elements and line feeds")
     raw = _element(text, MANIFEST_OPEN)
     try:
         manifest = json.loads(raw)
@@ -249,13 +376,27 @@ def read(page):
             if R.Hb("rapp/1:egg", octets) != row["hash"]:
                 raise Refused(f"part {pi} file {fi} ({path}): the fingerprint does not match")
             files[path] = octets
-        why = _kind_problem(kind, files)
+        why = _application(files, outer if region is not None else None)[1] if kind == "application" \
+            else _kind_problem(kind, files)
         if why:
             raise Refused(f"part {pi} ({kind}): {why}")
         out.append(files)
     kinds = [part["kind"] for part in manifest["parts"]]
     if kinds.count("orientation") > 1 or kinds.count("replaces") > 1:
         raise Refused("at most one orientation part and one replaces part")
+    if kinds.count("application") > 1 or (region is not None and "application" not in kinds):
+        raise Refused("at most one application part; a page with the in-place marks has exactly one")
+    if region is not None:                               # no file element that the manifest does not name
+        for found in _REGION_ELEMENT.finditer(region.decode("utf-8")):
+            if found.group(1) is not None:
+                pi, fi = int(found.group(1)), int(found.group(2))
+                if pi >= len(out) or (out[pi] is not None and fi >= len(manifest["parts"][pi]["files"])):
+                    raise Refused("the in-place region holds a file element that the manifest does not name")
+    if "application" in kinds:
+        agent = _application(out[kinds.index("application")], outer if region is not None else None)[0]["agent"]
+        carried = [next(iter(files)) for part, files in zip(manifest["parts"], out) if part["kind"] == "agent"]
+        if agent is not None and agent.split("/")[-1] not in carried:
+            raise Refused("the application names an agent file that no agent part in this page carries")
     if "orientation" in kinds:                           # a page packed before the orientation has none
         shown = _element(text, ORIENTATION_OPEN).encode("utf-8")
         if shown != out[kinds.index("orientation")][ORIENTATION_PATH]:
@@ -263,6 +404,84 @@ def read(page):
     elif ORIENTATION_OPEN in text:
         raise Refused("an orientation text that no part carries")
     return manifest, out
+
+
+def application(page):
+    """Proposal (SPEC section 13): the one application of a checked page, or None. The facts include its page."""
+    manifest, parts = read(page)
+    outer, region = _split(page)
+    for part, files in zip(manifest["parts"], parts):
+        if part["kind"] == "application" and files is not None:
+            return _application(files, outer if region is not None else None)[0]
+    return None
+
+
+_TAIL = re.compile(r"</body>\s*(?:</html>\s*)?\Z", re.ASCII | re.IGNORECASE)
+
+
+def embed(page, label, network=(), peers=False, unused=()):
+    """Proposal (SPEC section 13): put the container blocks inside an existing page. The page stays the app.
+
+    label is the store manifest (a dict; `agent` may be absent). Returns the new page. Taking the region out
+    again (`strip`) gives the first octets back exactly. Embedding an embedded page embeds its first octets again."""
+    page, _ = _split(page)
+    try:
+        text = page.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refused("the page is not UTF-8") from None
+    if MANIFEST_OPEN in text or ORIENTATION_OPEN in text or FILE_PREFIX in text:
+        raise Refused("the page already holds a container element; it cannot also be an in-place application")
+    if not isinstance(label, dict) or not isinstance(label.get("id"), str) or not _APP_ID.fullmatch(label["id"]):
+        raise Refused("the label needs an id: lowercase letters, digits and underscores")
+    files = {label["id"] + "/manifest.json": R.canonical(label).encode("utf-8"),
+             PAGE_PATH: page_octets(R.Hb("rapp/1:egg", page), network, peers, unused)}
+    facts, why = _application(files, page)
+    if why:
+        raise Refused(why)
+    if facts["undeclared"]:                              # an application says which sites it uses: never a silent gap
+        raise Refused("the page names sites that are not declared: " + ", ".join(facts["undeclared"])
+                      + ". List each one as used (network) or as named but never contacted (unused).")
+    manifest, blocks, orientation, _ = _compose(facts["name"], [("application", facts["name"], files)])
+    region = "\n".join([INPLACE_BEGIN, ORIENTATION_OPEN + orientation.decode("ascii") + CLOSE,
+                        MANIFEST_OPEN + manifest + CLOSE] + blocks + [INPLACE_END])
+    tail = _TAIL.search(text)
+    at = tail.start() if tail else len(text)             # before the closing body tag, else at the end of the file
+    out = (text[:at] + region + text[at:]).encode("utf-8")
+    read(out)                                            # a producer never emits what a reader refuses
+    if strip(out) != page:
+        raise Refused("the page could not be embedded so that strip gives it back")
+    return out
+
+
+def strip(page):
+    """The page with the in-place region taken out: the application page, octet for octet. Checks nothing."""
+    outer, region = _split(page)
+    if region is None:
+        raise Refused("this page has no in-place region")
+    return outer
+
+
+_NAMED = re.compile(r"(?<![A-Za-z0-9])(?=(?:(?:https?|wss?):\\?/\\?/|(?:stuns?|turns?):)([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(:[0-9]+)?)")
+NAMESPACES = ("http://www.w3.org/1998/Math/MathML", "http://www.w3.org/1999/xhtml", "http://www.w3.org/1999/xlink",
+              "http://www.w3.org/2000/svg", "http://www.w3.org/2000/xmlns/", "http://www.w3.org/XML/1998/namespace")
+_NAME_GOES_ON = re.compile(r"[A-Za-z0-9/_.-]")
+
+
+def sites(page):
+    """SPEC section 13.3: the sites an application page names in its text, sorted. page: the octets, no region.
+
+    A name is not proof of use (it may be a link or a comment), and a site that code builds at run time is not
+    here. A namespace name (a fixed list) is a name of a format, never an address, and is not counted."""
+    text, found = page.decode("utf-8", "replace"), set()
+    for match in _NAMED.finditer(text):
+        at = match.start()
+        if any(text.startswith(name, at) and not _NAME_GOES_ON.match(text[at + len(name):at + len(name) + 1])
+               for plain in NAMESPACES for name in (plain, plain.replace("/", "\\/"))):
+            continue
+        host, port = match.group(1).lower(), match.group(2) or ""
+        if _site_ok(host + port) and ("." in host or host == "localhost"):
+            found.add(host + port)
+    return sorted(found, key=lambda s: s.encode("utf-8"))
 
 
 def address(page):
@@ -279,6 +498,10 @@ def report(page):
         row = {"kind": part["kind"], "name": part["name"], "skipped": files is None,
                "files": [{"path": f["path"], "hash": f["hash"]} for f in part["files"]]
                if files is not None else []}
+        if files is not None and part["kind"] == "application":
+            facts = application(page)
+            row.update(page=facts["hash"], network=facts["network"], peers=facts["peers"], in_place=facts["in_place"],
+                       unused=facts["unused"], found=facts["found"], undeclared=facts["undeclared"])
         if files is not None and part["kind"] == "egg":
             egg_manifest, _ = R.read_egg(next(iter(files.values())))
             row["egg_address"] = R.egg_address(egg_manifest)
@@ -303,6 +526,9 @@ def unpack(page, dest):
             continue
         if not R._path_set_extractable(list(files)):
             raise Refused(f"part {pi}: these paths would collide on a filesystem")
+        if manifest["parts"][pi]["kind"] == "application":
+            facts = application(page)                    # in place, the page is not carried: write it at its path
+            files = dict(files, **{facts["ui_path"]: facts["page"]})
         for path, octets in files.items():
             target = dest / f"part-{pi}" / path
             if target.exists():
@@ -355,7 +581,7 @@ def export(page, dest):
     can make, is listed in LEFT-OUT.txt and never invented. Nothing is run. Nothing is written over."""
     manifest, parts = read(page)
     dest = Path(dest)
-    out, left, have = {}, [], {"agent": [], "skill": [], "card": [], "egg": []}
+    out, left, have = {}, [], {"agent": [], "skill": [], "card": [], "egg": [], "application": []}
 
     def put(rel, octets):
         if rel in out and out[rel] != octets:
@@ -369,7 +595,17 @@ def export(page, dest):
             continue
         if kind in _QUIET:
             continue
-        if kind == "agent":
+        if kind == "application":
+            facts = application(page)
+            for path, octets in dict(files, **{facts["ui_path"]: facts["page"]}).items():
+                if path != PAGE_PATH:
+                    put(f"apps/{path}", octets)
+            have["application"].append(facts["id"])
+            used = ", ".join(facts["network"]) or "none"
+            left.append(f"apps/{facts['id']}: the store folder as far as the page has it. Outside sites it says it "
+                        f"uses: {used}. Named in the page and not declared: {', '.join(facts['undeclared']) or 'none'}. Talks straight to other devices: {'yes' if facts['peers'] else 'no'}."
+                        + ("" if facts["agent"] else " It has no agent; the store asks for one (see the store proposal)."))
+        elif kind == "agent":
             (path, octets), = files.items()
             put(f"agents/{path}", octets)
             have["agent"].append((path, octets))
@@ -422,7 +658,9 @@ def export(page, dest):
             have["skill"].append(name)
             left.append(f"skills/{name}/SKILL.md: written by the export (name and description read from the agent "
                         f"file). It is new text. The agent file beside it is unchanged.")
-    if not have["agent"]:
+    if not have["agent"] and have["application"]:
+        left.append("agent: not written. The page itself is the application; it has no agent file.")
+    elif not have["agent"]:
         left.append("agent: not written. This container carries no agent file.")
     if not have["skill"]:
         left.append("skill: not written. This container carries no skill and no agent file to make one from.")
@@ -443,6 +681,61 @@ def export(page, dest):
     return {"written": sorted(r for r in out if r != "LEFT-OUT.txt"), "left_out": left}
 
 
+def _page_words(text, pattern):
+    found = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+    return " ".join(html.unescape(found.group(1)).split()) if found else ""
+
+
+def _embed_main(target, options):
+    """embed <page.html> [--publisher @x] [--id --name --version --summary --category] [--network a,b] [--unused c,d] [--peers|--no-peers]
+
+    In place. The first time, --publisher and --network are needed (--network "" says: no outside site). Later
+    runs keep what the page already says unless an option changes it. Running it twice gives the same file.
+    Every site the page names must be in --network (used) or in --unused (named, never contacted), else: refused."""
+    given, flags = {}, set()
+    while options:
+        key = options.pop(0)
+        if key in ("--peers", "--no-peers"):
+            flags.add(key[2:])
+        elif key in ("--publisher", "--id", "--name", "--version", "--summary", "--category", "--network",
+                     "--unused") and options:
+            given[key[2:]] = options.pop(0)
+        else:
+            raise Refused(_embed_main.__doc__)
+    octets = target.read_bytes()
+    old = None
+    if _split(octets)[1] is not None:
+        old = application(octets)
+        carried = next(files for files in read(octets)[1] if files and PAGE_PATH in files)
+        old_label = json.loads(carried[old["id"] + "/manifest.json"].decode("utf-8"))
+        octets = strip(octets)
+    text = octets.decode("utf-8", "replace")
+    label = dict(old_label) if old else {"schema": APPLICATION_SCHEMA, "tags": ["rapplication"], "ui": "ui/index.html"}
+    if not old:
+        label["id"] = re.sub(r"[^a-z0-9]+", "_", target.stem.lower()).strip("_")
+        if label["id"][:1].isdigit():
+            label["id"] = "app_" + label["id"]
+        label["name"] = _page_words(text, r"<title[^>]*>(.*?)</title>") or target.stem
+        label["summary"] = _page_words(text, r'<meta\s+name=["\']description["\']\s+content="([^"]*)"') or label["name"]
+        label["version"] = "1.0.0"
+    for key in ("publisher", "id", "name", "version", "summary", "category"):
+        if key in given:
+            label[key] = given[key]
+    if "publisher" not in label:
+        raise Refused("the first embed needs --publisher")
+    if "network" in given:
+        network = [site for site in given["network"].split(",") if site]
+    elif old:
+        network = old["network"]
+    else:
+        raise Refused('the first embed needs --network (use --network "" when the page uses no outside site)')
+    unused = [site for site in given["unused"].split(",") if site] if "unused" in given else (old["unused"] if old else [])
+    peers = "no-peers" not in flags and ("peers" in flags or bool(old and old["peers"]))
+    target.write_bytes(embed(octets, label, network, peers, unused))
+    print(json.dumps(report(target.read_bytes()), indent=1))
+    return 0
+
+
 def _main(argv):
     if len(argv) >= 2 and argv[0] == "verify":
         print(json.dumps(report(Path(argv[1]).read_bytes()), indent=1))
@@ -454,6 +747,16 @@ def _main(argv):
     if len(argv) == 3 and argv[0] == "export":
         print(json.dumps(export(Path(argv[1]).read_bytes(), argv[2]), indent=1))
         return 0
+    if len(argv) == 2 and argv[0] == "sites":
+        print("\n".join(sites(_split(Path(argv[1]).read_bytes())[0])))
+        return 0
+    if len(argv) in (2, 3) and argv[0] == "strip":
+        page = Path(argv[1]).read_bytes()
+        read(page)                                       # only a page that still matches its fingerprint is stripped
+        Path(argv[-1]).write_bytes(strip(page))
+        return 0
+    if len(argv) >= 2 and argv[0] == "embed":
+        return _embed_main(Path(argv[1]), argv[2:])
     if len(argv) >= 4 and argv[0] == "pack" and argv[2] == "--title":
         title, rest, parts = argv[3], argv[4:], []
         while rest:

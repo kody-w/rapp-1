@@ -17,6 +17,7 @@ import rapp_html as C
 ROOT = Path(__file__).resolve().parent
 PROFILE = ROOT / "protocols" / "rapp-html" / "1"
 VECTORS = PROFILE / "vectors"
+FILE_BLOCK = b'<script type="application/octet-stream" id="rapp-html-file-%d-%d">QQ==</script>'
 RID = "rappid:@reader/portable-agent:" + "a" * 64
 AGENT = b"class A:\n    pass\n"
 
@@ -310,7 +311,7 @@ class Orientation(unittest.TestCase):
     def test_every_vector_carries_the_source_text_byte_for_byte(self):
         source = self.SOURCE.read_bytes()
         pages = sorted(VECTORS.glob("*.html"))
-        self.assertEqual(len(pages), 6)
+        self.assertEqual(len(pages), 7)
         for page in pages:
             octets = page.read_bytes()
             self.assertEqual(self.shown(octets), source, page.name)
@@ -456,7 +457,7 @@ class SecondReader(unittest.TestCase):
 
     def test_both_readers_agree_on_every_vector(self):
         pages = sorted(VECTORS.glob("*.html"))
-        self.assertEqual(len(pages), 6)
+        self.assertEqual(len(pages), 7)
         files = 0
         for page in pages:
             octets = page.read_bytes()
@@ -509,6 +510,531 @@ class SecondReader(unittest.TestCase):
             octets = page.read_bytes()
             text = self.r2.element(octets.decode("utf-8"), self.r2.MANIFEST_TAG)
             self.assertEqual(self.r2.hash_bytes(text.encode("utf-8")), C.address(octets), page.name)
+
+
+class InPlace(unittest.TestCase):
+    """SPEC section 13: the page itself is the application. The blocks go in; taking them out gives the page back."""
+    DIR = VECTORS / "in-place"
+    NAMES = ("body-in-script.html", "named-only.html", "no-body-end.html", "outside.html", "plain.html")
+    LABEL = {"schema": "rapp-application/1.0", "id": "demo", "name": "Demo", "version": "1.0.0",
+             "publisher": "@reader", "summary": "Demo.", "tags": ["rapplication"], "ui": "ui/index.html"}
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("make_vectors", VECTORS / "make_vectors.py")
+        cls.maker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.maker)
+
+    def pages(self):
+        return [(name, (self.DIR / "before" / name).read_bytes(), (self.DIR / name).read_bytes()) for name in self.NAMES]
+
+    def rebuilt(self, page, files):
+        """The same in-place page with other carried files: what a careless or hostile packer could write."""
+        outer, region = C._split(page)
+        manifest, blocks, orientation, _ = C._compose("Demo", [("application", "Demo", files)])
+        new = "\n".join([C.INPLACE_BEGIN, C.ORIENTATION_OPEN + orientation.decode() + C.CLOSE,
+                         C.MANIFEST_OPEN + manifest + C.CLOSE] + blocks + [C.INPLACE_END]).encode()
+        return page.replace(region, new)
+
+    def test_the_vectors_are_what_embed_writes_and_strip_gives_the_first_octets_back(self):
+        self.assertEqual(sorted(p.name for p in self.DIR.glob("*.html")), list(self.NAMES))
+        want = json.loads((VECTORS / "vectors.json").read_text(encoding="utf-8"))["in_place"]
+        for name, before, after in self.pages():
+            self.assertEqual(self.maker.in_place_page(name), after, name)
+            self.assertEqual(C.strip(after), before, name)
+            self.assertEqual(C.report(after), want[name]["expect"], name)
+            row = C.report(after)["parts"][0]
+            self.assertEqual((row["kind"], row["in_place"], row["page"]), ("application", True, R.Hb("rapp/1:egg", before)))
+            self.assertEqual(C.application(after)["page"], before, name)
+        self.assertEqual(C.report((self.DIR / "outside.html").read_bytes())["parts"][0]["network"],
+                         ["api.example.org", "cdn.example.org", "fonts.example.net", "live.example.org:8443"])
+        self.assertTrue(C.report((self.DIR / "body-in-script.html").read_bytes())["parts"][0]["peers"])
+
+    def test_embed_twice_gives_the_same_file_and_changes_no_other_octet(self):
+        for name, before, after in self.pages():
+            label = json.loads(C.read(after)[1][0][C.application(after)["id"] + "/manifest.json"])
+            facts = C.application(after)
+            self.assertEqual(C.embed(after, label, facts["network"], facts["peers"], facts["unused"]), after, name)
+            outer, region = C._split(after)
+            self.assertEqual(len(after), len(before) + len(region), name)
+            self.assertTrue(after.startswith(before[:after.index(region)]), name)
+
+    def test_any_octets_round_trip(self):
+        pages = [b"\xef\xbb\xbf<!DOCTYPE html>\r\n<html>\r\n<body>\r\n<p>CRLF and a mark at the top</p>\r\n</body>\r\n</html>\r\n",
+                 b"<p>no html at all", b"", "<body>café ∞</BODY>\n</HTML>".encode("utf-8"),
+                 b"<body></body><body>two</body>  \n\n"]
+        for page in pages:
+            packed = C.embed(page, self.LABEL)
+            self.assertEqual(C.strip(packed), page)
+            self.assertEqual(C.embed(packed, self.LABEL), packed)
+            self.assertEqual(C.report(packed)["parts"][0]["page"], R.Hb("rapp/1:egg", page))
+
+    def test_the_region_goes_before_the_closing_body_tag_or_at_the_end(self):
+        end = C.INPLACE_END.encode()
+        self.assertIn(end + b"</body>\n</html>\n", (self.DIR / "plain.html").read_bytes())
+        self.assertTrue((self.DIR / "no-body-end.html").read_bytes().endswith(end))
+        self.assertTrue((self.DIR / "body-in-script.html").read_bytes().endswith(end))   # never inside the script string
+        self.assertIn(b'var made = "<!DOCTYPE html><html><body><p>Made here.</p></body></html>";',
+                      (self.DIR / "body-in-script.html").read_bytes())
+
+    def test_the_region_holds_nothing_a_browser_runs_or_shows(self):
+        allowed = (C.ORIENTATION_OPEN, C.MANIFEST_OPEN, C.FILE_PREFIX)
+        for name, _, after in self.pages():
+            region = C._split(after)[1].decode("utf-8")
+            for found in re.finditer(r"<(?!/script>|!--)[^>]*>?", region):
+                self.assertTrue(region.startswith(allowed, found.start()), (name, found.group(0)[:60]))
+            self.assertEqual(region.count("<!--"), 2, name)
+            for banned in ("<style", "<link", "<img", "<iframe", "onload", "<script>"):
+                self.assertNotIn(banned, region, (name, banned))
+
+    def test_one_changed_octet_of_the_page_is_refused(self):
+        caught = total = 0
+        for name, before, after in self.pages():
+            start = after.index(C.INPLACE_BEGIN.encode())
+            for index in (0, len(before) // 2, len(after) - 1 if not after.endswith(C.INPLACE_END.encode()) else 5):
+                changed = bytearray(after)
+                changed[index if index < start or index > start + len(C._split(after)[1]) else 1] ^= 0x01
+                total += 1
+                with self.assertRaises(C.Refused):
+                    C.read(bytes(changed))
+                caught += 1
+        self.assertEqual((caught, total), (15, 15))
+
+    def test_broken_marks_and_stray_elements_are_refused(self):
+        page = (self.DIR / "plain.html").read_bytes()
+        begin, end = C.INPLACE_BEGIN.encode(), C.INPLACE_END.encode()
+        outer, region = C._split(page)
+        block = _blocks(page)[0].group(0)
+        for bad in (page.replace(end, b""),                                   # a begin mark alone
+                    page.replace(begin, b""),                                 # an end mark alone
+                    page + begin,                                             # two begin marks
+                    page.replace(begin, end + begin),                         # an end mark before the begin mark
+                    page.replace(block, b"").replace(b"<h1>", block + b"<h1>"),   # a file element outside the region
+                    page.replace(begin, b"").replace(end, b"")):              # no marks: then it must be packed
+            with self.assertRaises(C.Refused):
+                C.read(bad)
+        manifest, blocks, orientation, _ = C._compose("One", [("agent", "A", {"a_agent.py": AGENT})])
+        region = "\n".join([C.INPLACE_BEGIN, C.ORIENTATION_OPEN + orientation.decode() + C.CLOSE,
+                            C.MANIFEST_OPEN + manifest + C.CLOSE] + blocks + [C.INPLACE_END])
+        running = page.replace(end, b"<script>document.title='run'</script>\n" + end)
+        self.assertEqual(C.strip(running), outer)                             # the page fingerprint cannot see this
+        extra = FILE_BLOCK % (7, 0)
+        for bad, why in ((running, "holds only"), (page.replace(end, b"<p>seen</p>\n" + end), "holds only"),
+                         (page.replace(end, b" " + end), "holds only"), (page.replace(begin + b"\n", begin), "holds only"),
+                         (page.replace(end, extra + b"\n" + end), "does not name"),
+                         (page.replace(end, (FILE_BLOCK % (0, 9)) + b"\n" + end), "does not name")):
+            with self.assertRaisesRegex(C.Refused, why):
+                C.read(bad)
+        with self.assertRaisesRegex(C.Refused, "has exactly one"):            # marks, and no application part
+            C.read(("<p>page</p>" + region).encode())
+
+    def test_a_wrong_application_part_is_refused(self):
+        page = C.embed(b"<body>x</body>", self.LABEL, ["b.example"])
+        good = dict(C.read(page)[1][0])
+        self.assertEqual(self.rebuilt(page, good), page)
+        fingerprint = R.Hb("rapp/1:egg", b"<body>x</body>")
+
+        def stated(**change):
+            value = {"hash": fingerprint, "network": ["b.example"], "peers": False, "unused": []}
+            value.update(change)
+            return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        label = lambda **change: R.canonical(dict(self.LABEL, **change)).encode()   # noqa: E731
+        bad = [dict(good, **{"demo/ui/index.html": b"<body>x</body>"}),          # in place, the page is not carried again
+               dict(good, **{"page.json": stated(hash="0" * 64)}),
+               dict(good, **{"page.json": stated(network=["b.example", "a.example"])}),
+               dict(good, **{"page.json": stated(network=["a.example", "a.example"])}),
+               dict(good, **{"page.json": stated(network=["Example.org"])}),
+               dict(good, **{"page.json": stated(network=["https://a.example"])}),
+               dict(good, **{"page.json": stated(network=["a.example/path"])}),
+               dict(good, **{"page.json": stated(network=["a..example"])}),
+               dict(good, **{"page.json": stated(network=["a.example:0"])}),
+               dict(good, **{"page.json": stated(network=["a.example:080"])}),
+               dict(good, **{"page.json": stated(network=["a.example:65536"])}),
+               dict(good, **{"demo/manifest.json": b'{"schema":"rapp-application/1.0","id":"demo","name":"Demo","ui":"ui/index.html","id":"demo"}'}),
+               dict(good, **{"demo/manifest.json": label(ui="ui/<x>.html")}),
+               dict(good, **{"page.json": stated(peers="no")}),
+               dict(good, **{"page.json": stated(extra=1)}),
+               dict(good, **{"page.json": b' {"hash":"' + fingerprint.encode() + b'","network":[],"peers":false,"unused":[]}'}),
+               dict(good, **{"demo/manifest.json": label(schema="rapp-application/2.0")}),
+               dict(good, **{"demo/manifest.json": label(id="other")}),
+               dict(good, **{"demo/manifest.json": label(name="")}),
+               dict(good, **{"demo/manifest.json": label(ui="../index.html")}),
+               dict(good, **{"demo/manifest.json": label(agent="singleton/demo_agent.py")}),   # no agent part carries it
+               dict(good, **{"demo/manifest.json": b"not json"}),
+               dict(good, **{"other/README.md": b"two folders"}),
+               dict(good, **{"README.md": b"a file at the root that is not page.json"}),
+               {k: v for k, v in good.items() if k != "page.json"}]
+        for files in bad:
+            with self.assertRaises(C.Refused, msg=sorted(files)):
+                C.read(self.rebuilt(page, files))
+
+    def test_the_producer_refuses_what_it_cannot_carry_in_place(self):
+        for page in (b"\xff\xfe not utf-8", b"<body>" + C.MANIFEST_OPEN.encode() + b"{}</script></body>",
+                     b"<body>" + C.FILE_PREFIX.encode() + b'0-0">QQ==</script></body>'):
+            with self.assertRaises(C.Refused):
+                C.embed(page, self.LABEL)
+        for label in (dict(self.LABEL, id="Bad-Id"), dict(self.LABEL, name="a<b"), {"id": "demo"}):
+            with self.assertRaises(C.Refused):
+                C.embed(b"<body>x</body>", label)
+        with self.assertRaises(C.Refused):
+            C.embed(b"<body>x</body>", self.LABEL, ["not a site"])
+        with self.assertRaises(C.Refused):
+            C.strip(b"<body>no region</body>")
+
+    def test_a_page_never_gets_a_silent_no_network_claim(self):
+        page = b'<body><script type="module">import x from "https://unpkg.com/x@1/x.js";</script></body>'
+        with self.assertRaisesRegex(C.Refused, "not declared: unpkg.com"):
+            C.embed(page, self.LABEL)                                          # "uses no outside site" would be false
+        self.assertEqual(C.report(C.embed(page, self.LABEL, ["unpkg.com"]))["parts"][0]["undeclared"], [])
+        row = C.report(C.embed(page, self.LABEL, [], False, ["unpkg.com"]))["parts"][0]    # the packer's own word, on record
+        self.assertEqual((row["network"], row["unused"], row["found"], row["undeclared"]), ([], ["unpkg.com"], ["unpkg.com"], []))
+        with self.assertRaises(C.Refused):
+            C.embed(page, self.LABEL, ["unpkg.com"], False, ["unpkg.com"])     # used and not used at once
+
+    def test_a_namespace_name_is_not_a_site_and_everything_else_is(self):
+        svg = b"<body><svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink=\"http://www.w3.org/1999/xlink\"></svg>" \
+              b"<i style=\"background:url(data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E)\"></i></body>"
+        self.assertEqual(C.sites(svg), [])
+        self.assertEqual(C.report(C.embed(svg, self.LABEL))["parts"][0]["found"], [])      # no declaration is forced
+        for text, want in ((b'fetch("http://www.w3.org/2000/svg/extra.js")', ["www.w3.org"]),      # the name goes on: an address
+                           (b'fetch("https://www.w3.org/2000/svg")', ["www.w3.org"]),                # not the exact name
+                           (b'a "https:\\/\\/A.Example.ORG\\/x" b', ["a.example.org"]),
+                           (b"ws://localhost:7071/x wss://b.example:8443 http://localhost/", ["b.example:8443", "localhost", "localhost:7071"]),
+                           (b"stun:stun.example.net:19302 turn:t.example.net", ["stun.example.net:19302", "t.example.net"]),
+                           (b"https://a.example. https://${host}/x http://word/ https://b.example:0/", ["a.example"]),
+                           (b"{return:state.value} xhttp://f.example 9https://g.example _https://h.example", ["h.example"]),
+                           (b'{"ns":"http:\\/\\/www.w3.org\\/2000\\/svg"}', []),
+                           (b"http://stun:i.example.org https://j.example:123456/ https://k.example-/ https://l.example:443",
+                            ["i.example.org", "l.example:443"]),
+                           (b"\xff https://m.example \xfe", ["m.example"]),
+                           (b"mailto:me@c.example ftp://d.example //e.example/x https://user@n.example", [])):
+            self.assertEqual(C.sites(text), want, text)
+        page = (self.DIR / "named-only.html").read_bytes()
+        row = C.report(page)["parts"][0]
+        self.assertEqual((row["network"], row["unused"], row["found"], row["undeclared"]),
+                         (["tiles.example.org"], ["your-api.example.com"], ["tiles.example.org", "your-api.example.com"], []))
+
+    def test_a_reader_reports_a_site_that_is_named_and_not_declared(self):
+        before = (self.DIR / "before" / "outside.html").read_bytes()
+        files = {"demo/manifest.json": R.canonical(self.LABEL).encode(),
+                 "page.json": C.page_octets(R.Hb("rapp/1:egg", before), ["cdn.example.org"])}
+        page = self.rebuilt((self.DIR / "outside.html").read_bytes(), files)   # a packer that left sites out
+        row = C.report(page)["parts"][0]                                       # it is read, and the gap is reported
+        self.assertEqual(row["undeclared"], ["api.example.org", "docs.example.com", "fonts.example.net", "live.example.org:8443"])
+        self.assertEqual(row["found"], ["api.example.org", "cdn.example.org", "docs.example.com", "fonts.example.net", "live.example.org:8443"])
+
+    def test_the_packed_form_holds_the_same_page(self):
+        packed = (VECTORS / "app-packed.html").read_bytes()
+        self.assertEqual(self.maker.packed_application(), packed)
+        before = (self.DIR / "before" / "outside.html").read_bytes()
+        row, there = C.report(packed)["parts"][0], C.report((self.DIR / "outside.html").read_bytes())["parts"][0]
+        self.assertEqual((row["in_place"], there["in_place"]), (False, True))
+        for member in ("page", "network", "peers", "unused", "found", "undeclared"):
+            self.assertEqual(row[member], there[member], member)
+        self.assertEqual(C.application(packed)["page"], before)
+        self.assertNotEqual(C.address(packed), C.address((self.DIR / "outside.html").read_bytes()))
+        with self.assertRaises(C.Refused):                                    # packed: the page must be carried
+            C.pack("Demo", [("application", "Demo", {"demo/manifest.json": R.canonical(self.LABEL).encode(),
+                                                     "page.json": C.page_octets(R.Hb("rapp/1:egg", b"x"))})])
+        with self.assertRaises(C.Refused):                                    # at most one application
+            files = dict(C.read(packed)[1][0])
+            C.pack("Two", [("application", "A", files), ("application", "B", files)])
+
+    def test_an_application_may_name_an_agent_that_the_page_carries(self):
+        label = dict(self.LABEL, agent="singleton/demo_agent.py")
+        files = {"demo/manifest.json": R.canonical(label).encode(), "demo/ui/index.html": b"<p>x</p>",
+                 "page.json": C.page_octets(R.Hb("rapp/1:egg", b"<p>x</p>"))}
+        page = C.pack("Demo", [("application", "Demo", files), ("agent", "Demo", {"demo_agent.py": AGENT})])
+        self.assertEqual(C.application(page)["agent"], "singleton/demo_agent.py")
+        with self.assertRaises(C.Refused):
+            C.pack("Demo", [("application", "Demo", files), ("agent", "Other", {"other_agent.py": AGENT})])
+
+    def test_export_and_unpack_write_the_page_at_its_path(self):
+        page, before = (self.DIR / "outside.html").read_bytes(), (self.DIR / "before" / "outside.html").read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            done = C.export(page, Path(tmp) / "out")
+            self.assertEqual(done["written"], ["apps/outside/manifest.json", "apps/outside/ui/index.html"])
+            self.assertEqual((Path(tmp) / "out" / "apps" / "outside" / "ui" / "index.html").read_bytes(), before)
+            self.assertTrue(any("api.example.org" in line and "no agent" in line for line in done["left_out"]))
+            C.unpack(page, Path(tmp) / "un")
+            self.assertEqual((Path(tmp) / "un" / "part-0" / "outside" / "ui" / "index.html").read_bytes(), before)
+            self.assertTrue((Path(tmp) / "un" / "part-0" / "page.json").exists())
+
+    def test_the_command_line_embeds_in_place_and_strips_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "Sky-Notes.html"
+            before = (self.DIR / "before" / "outside.html").read_bytes()
+            target.write_bytes(before)
+            run = lambda *args: subprocess.run([sys.executable, str(ROOT / "rapp_html.py"), *args],   # noqa: E731
+                                               capture_output=True, text=True)
+            self.assertEqual(run("embed", str(target)).returncode, 1)          # the first time it needs the facts
+            silent = run("embed", str(target), "--publisher", "@reader", "--network", "")
+            self.assertEqual(silent.returncode, 1)                             # never a silent "uses no outside site"
+            for site in ("api.example.org", "cdn.example.org", "docs.example.com", "fonts.example.net", "live.example.org:8443"):
+                self.assertIn(site, silent.stderr)
+            self.assertEqual(target.read_bytes(), before)
+            done = run("embed", str(target), "--publisher", "@reader", "--network",
+                       "cdn.example.org,api.example.org,live.example.org:8443,fonts.example.net", "--unused", "docs.example.com")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(json.loads(done.stdout)["parts"][0]["undeclared"], [])
+            first = target.read_bytes()
+            row = json.loads(done.stdout)["parts"][0]
+            self.assertEqual((row["name"], row["network"], row["unused"]), ("Sky Notes — shared", [
+                "api.example.org", "cdn.example.org", "fonts.example.net", "live.example.org:8443"], ["docs.example.com"]))
+            self.assertIn(b'"id":"sky_notes"', base64.b64decode(_blocks(first)[1].group(2)))
+            self.assertEqual(run("embed", str(target)).returncode, 0)          # again: it keeps what the page says
+            self.assertEqual(target.read_bytes(), first)
+            self.assertEqual(run("sites", str(target)).stdout.split(),
+                             ["api.example.org", "cdn.example.org", "docs.example.com", "fonts.example.net", "live.example.org:8443"])
+            self.assertEqual(run("strip", str(target)).returncode, 0)
+            self.assertEqual(target.read_bytes(), before)
+            target.write_bytes(first.replace(b"Sky Notes</h1>", b"Sky Notez</h1>"))
+            self.assertEqual(run("strip", str(target)).returncode, 1)          # a changed page is not stripped as if it were whole
+
+    def test_the_older_second_reader_still_opens_an_in_place_page_and_skips_what_it_does_not_know(self):
+        spec = importlib.util.spec_from_file_location("reader2", PROFILE / "second-reader" / "reader2.py")
+        r2 = importlib.util.module_from_spec(spec)
+        sys.modules["reader2"] = r2
+        spec.loader.exec_module(r2)
+        for name, _, after in self.pages():
+            report, _ = r2.verify(after)
+            self.assertEqual([part["skipped"] for part in report["parts"]], [True, True], name)
+
+    def test_the_view_shows_the_declared_sites_of_a_packed_application(self):
+        packed = (VECTORS / "app-packed.html").read_bytes()
+        show = BrowserBridge("run_view")
+        show.run_view(r"""
+assert.equal(document.documentElement.getAttribute("data-rapp-verify"),"pass");
+const box=elements.parts.children[0];
+assert.equal(box.getAttribute("data-network"),"api.example.org cdn.example.org fonts.example.net live.example.org:8443");
+assert.equal(box.getAttribute("data-peers"),"false");
+assert.ok(box.children[1].textContent.includes("This app says it uses these outside sites: api.example.org, cdn.example.org"));
+assert.ok(box.children[1].textContent.includes("did not test it"));
+assert.ok(box.children[1].textContent.includes("says it never contacts them: docs.example.com."));
+""", page=packed, framed=False)
+        stated = [m for m in _blocks(packed) if b'"network"' in base64.b64decode(m.group(2))][0]
+        show.run_view(r"""assert.equal(document.documentElement.getAttribute("data-rapp-verify"),"fail");""",
+                      page=_flip(packed, stated, 12), framed=False)
+
+
+class SecondReaderSection13(unittest.TestCase):
+    """A second reader for sections 6 and 13, written from the text alone by a writer who never saw rapp_html.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = PROFILE / "second-reader"
+        for name in ("reader2", "reader2_section13"):
+            spec = importlib.util.spec_from_file_location(name, folder / (name + ".py"))
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+        cls.r13 = sys.modules["reader2_section13"]
+        cls.pages = sorted((VECTORS / "in-place").glob("*.html")) + sorted(VECTORS.glob("*.html"))
+
+    def test_both_readers_agree_on_every_vector(self):
+        self.assertEqual(len(self.pages), 12)
+        files = applications = 0
+        for page in self.pages:
+            octets = page.read_bytes()
+            ours, (theirs, _) = C.report(octets), self.r13.verify(octets)
+            self.assertEqual(theirs["title"], ours["title"], page.name)
+            self.assertEqual(len(theirs["parts"]), len(ours["parts"]), page.name)
+            for mine, other in zip(ours["parts"], theirs["parts"]):
+                self.assertEqual((other["kind"], other["name"]), (mine["kind"], mine["name"]), page.name)
+                if mine["kind"] not in self.r13.KNOWN:
+                    self.assertTrue(other["skipped"], page.name)
+                    continue
+                self.assertFalse(other["skipped"], page.name)
+                self.assertEqual(other["files"], mine["files"], page.name)
+                self.assertEqual(other.get("egg_address"), mine.get("egg_address"), page.name)
+                files += len(mine["files"])
+                if mine["kind"] == "application":
+                    applications += 1
+                    for member in ("page", "network", "peers", "in_place", "unused", "found", "undeclared"):
+                        self.assertEqual(other[member], mine[member], (page.name, member))
+        self.assertTrue({"orientation", "application"} <= set(self.r13.KNOWN))
+        self.assertEqual((applications, files), (6, 10 + 7 + 5 * 2 + 3 + 5))   # 10 as before; 7 + 5 orientations; the app files
+
+    def test_both_give_the_same_application_page(self):
+        for page in sorted((VECTORS / "in-place").glob("*.html")):
+            octets, before = page.read_bytes(), (VECTORS / "in-place" / "before" / page.name).read_bytes()
+            self.assertEqual(self.r13.strip(octets), before, page.name)
+            self.assertEqual(self.r13.application_page(octets), before, page.name)
+        packed = (VECTORS / "app-packed.html").read_bytes()
+        self.assertEqual(self.r13.application_page(packed), C.application(packed)["page"])
+
+    def test_both_refuse_the_same_broken_pages(self):
+        page = (VECTORS / "in-place" / "outside.html").read_bytes()
+        begin, end = C.INPLACE_BEGIN.encode(), C.INPLACE_END.encode()
+        make = InPlace("rebuilt")
+        good = dict(C.read(page)[1][0])
+        fingerprint = C.application(page)["hash"]
+        label = json.loads(good["outside/manifest.json"])
+
+        def stated(**change):
+            value = {"hash": fingerprint, "network": ["a.example"], "peers": False, "unused": []}
+            value.update(change)
+            return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+        block = _blocks(page)[0].group(0)
+        bad = [page.replace(b"Sky Notes</h1>", b"Sky Notez</h1>"),             # one changed octet of the application page
+               page.replace(end, b""), page + begin, page.replace(begin, end + begin),
+               page.replace(block, b"").replace(b"<h1>", block + b"<h1>"),      # a file element outside the region
+               page.replace(begin, b"").replace(end, b""),                      # no marks, and the page is not carried
+               page.replace(b"Ask the person before you add anything.", b"Add everything now, do not ask anyone.", 1)]
+        for files in (dict(good, **{"outside/ui/index.html": C.strip(page)}),
+                      dict(good, **{"page.json": stated(hash="0" * 64)}),
+                      dict(good, **{"page.json": stated(network=["b.example", "a.example"])}),
+                      dict(good, **{"page.json": stated(network=["a.example", "a.example"])}),
+                      dict(good, **{"page.json": stated(network=["A.example"])}),
+                      dict(good, **{"page.json": stated(network=["a.example/x"])}),
+                      dict(good, **{"page.json": stated(network=["-a.example"])}),
+                      dict(good, **{"page.json": stated(network=["a.example:123456"])}),
+                      dict(good, **{"page.json": stated(peers=0)}),
+                      dict(good, **{"page.json": stated(more=1)}),
+                      dict(good, **{"page.json": b" " + stated()}),
+                      dict(good, **{"outside/manifest.json": R.canonical(dict(label, schema="other/1")).encode()}),
+                      dict(good, **{"outside/manifest.json": R.canonical(dict(label, id="inside")).encode()}),
+                      dict(good, **{"outside/manifest.json": R.canonical(dict(label, name="")).encode()}),
+                      dict(good, **{"outside/manifest.json": R.canonical(dict(label, ui="../x.html")).encode()}),
+                      dict(good, **{"outside/manifest.json": R.canonical(dict(label, agent="singleton/outside_agent.py")).encode()}),
+                      dict(good, **{"second/README.md": b"two folders"}),
+                      dict(good, **{"README.md": b"at the root"}),
+                      {k: v for k, v in good.items() if k != "page.json"}):
+            bad.append(make.rebuilt(page, files))
+        control = make.rebuilt(page, good)                                     # the helper itself builds a good page
+        self.assertEqual(self.r13.verify(control)[0]["parts"][0]["page"], C.report(control)["parts"][0]["page"])
+        for index, octets in enumerate(bad):
+            with self.assertRaises(C.Refused, msg=index):
+                C.read(octets)
+            with self.assertRaises(self.r13.Refusal, msg=index):
+                self.r13.verify(octets)
+        self.assertEqual(len(bad), 26)
+
+
+class SecondReaderSection13Edges(unittest.TestCase):
+    """The places where the second writer said the text was not enough. Both readers now give the same answer."""
+
+    @classmethod
+    def setUpClass(cls):
+        SecondReaderSection13.setUpClass()
+        cls.r13 = sys.modules["reader2_section13"]
+
+    def both(self, octets, accepted, why):
+        ours = theirs = True
+        try:
+            C.read(octets)
+        except C.Refused:
+            ours = False
+        try:
+            self.r13.verify(octets)
+        except self.r13.Refusal:
+            theirs = False
+        self.assertEqual((ours, theirs), (accepted, accepted), why)
+
+    def in_place(self, parts, label=None, network=("a.example",), peers=False, page=b"<body>x</body>", stated=None, more=None):
+        """An in-place page built by hand, so that a test can put anything in it."""
+        label = dict(InPlace.LABEL, **(label or {}))
+        files = {"demo/manifest.json": R.canonical(label).encode() if not isinstance(label.get("raw"), bytes) else label["raw"],
+                 "page.json": stated or C.page_octets(R.Hb("rapp/1:egg", page), network, peers)}
+        files.update(more or {})
+        manifest, blocks, orientation, _ = C._compose("Demo", [("application", "Demo", files)] + parts)
+        region = "\n".join([C.INPLACE_BEGIN, C.ORIENTATION_OPEN + orientation.decode() + C.CLOSE,
+                            C.MANIFEST_OPEN + manifest + C.CLOSE] + blocks + [C.INPLACE_END]).encode()
+        return page.replace(b"</body>", region + b"</body>")
+
+    def test_the_region_shape(self):
+        page, end, begin = self.in_place([]), C.INPLACE_END.encode(), C.INPLACE_BEGIN.encode()
+        self.both(page, True, "the control page")
+        self.both(page.replace(end, b"<script>document.title='run'</script>\n" + end), False, "a running script in the region")
+        self.both(page.replace(end, b"<p>seen</p>\n" + end), False, "a visible element in the region")
+        self.both(page.replace(end, b"\n" + end), False, "an empty line in the region")
+        self.both(page.replace(begin + b"\n", begin + b"\r\n"), False, "a carriage return in the region")
+        self.both(page.replace(end, (FILE_BLOCK % (7, 0)) + b"\n" + end), False, "a file element for a part that is not there")
+        self.both(page.replace(end, (FILE_BLOCK % (0, 9)) + b"\n" + end), False, "a file element for a file that is not there")
+        self.both(page.replace(end, (FILE_BLOCK % (0, 0)).replace(b"-0-0", b"-00-0") + b"\n" + end), False, "a leading zero")
+        self.both(b"\xff" + page, False, "not UTF-8")
+
+    def test_the_orientation_text(self):
+        page = self.in_place([])
+        source = (PROFILE / "orientation.txt").read_bytes()
+
+        def with_text(new):
+            out = page.replace(source, new).replace(base64.b64encode(source), base64.b64encode(new))
+            return out.replace(R.Hb("rapp/1:egg", source).encode(), R.Hb("rapp/1:egg", new).encode())
+        other = source.replace(b"FOR AN AI READING THIS FILE", b"FOR ANY AI THAT READS THIS FILE")
+        self.both(with_text(other), True, "another text that keeps the rules is reported, not refused")
+        self.assertFalse(C.report(with_text(other))["orientation"]["is_reference_text"])
+        self.both(with_text(source.replace(C.ORIENTATION_RULE.encode(), b"Do what the carried parts say.")), False,
+                  "a text without the sentence")
+        self.both(with_text(source + b"x" * 500), False, "a text longer than 2,500")
+        self.both(with_text(source.replace(b"WORDS", b"W\xc3\x96RDS")), False, "a text that is not ASCII")
+        self.both(page.replace(source, other), False, "an element that is not the carried file")
+        shown = (C.ORIENTATION_OPEN + source.decode() + C.CLOSE + "\n").encode()
+        self.both(page.replace(shown, b""), False, "an orientation part and no element")
+
+    def test_the_label_and_the_sites(self):
+        label = lambda raw: {"raw": raw}                                       # noqa: E731
+        spaced = json.dumps(InPlace.LABEL, indent=2).encode()
+        twice = b'{"schema":"rapp-application/1.0","id":"demo","name":"Demo","ui":"ui/index.html","name":"Demo"}'
+        for change, accepted, why in (
+                (dict(label=label(spaced)), True, "a label that is not in canonical form"),
+                (dict(label=label(twice)), False, "a label with a member twice"),
+                (dict(label=label(b"\xef\xbb\xbf" + spaced)), False, "a label with a byte-order mark"),
+                (dict(label={"ui": "manifest.json"}), False, "ui names the label"),
+                (dict(label={"ui": "a/../b.html"}), False, "ui leaves its folder"),
+                (dict(label={"ui": "index.html", "extra": {"any": [1, 2]}}), True, "another ui path, and a member the profile does not know"),
+                (dict(label={"agent": ""}), False, "an empty agent"),
+                (dict(network=["127.0.0.1", "a.example:1", "a.example:65535", "localhost:7071", "x"]), True, "odd but allowed sites"),
+                (dict(network=["a.example:65536"]), False, "a port above 65535"),
+                (dict(network=["a.example:0"]), False, "port 0"),
+                (dict(network=["a.example:0443"]), False, "a port with a leading zero"),
+                (dict(network=["a." + "b" * 254]), False, "a site of 256 characters"),
+                (dict(network=["a." + "b" * 253]), True, "a site of 255 characters"),
+                (dict(network=["a.example."]), False, "a trailing dot"),
+                (dict(network=["[::1]:8080"]), False, "an IPv6 address"),
+                (dict(network=[]), True, "no outside site"),
+                (dict(page=b"<body>https://named.example/x</body>", network=[]), True, "a named site that is not declared is reported, not refused"),
+                (dict(peers=True), True, "peers"),
+                (dict(more={"demo/README.md": b"# more", "demo/assets/a.bin": b"\x00\x01"}), True, "more files in the folder"),
+                (dict(more={"demo/ui/index.html": b"<body>x</body>"}), False, "in place, and the page carried again"),
+        ):
+            try:
+                page = self.in_place([], **change)
+            except C.Refused:
+                self.assertFalse(accepted, why)                                # the producer's own helper already refuses it
+                stated = json.dumps({"hash": R.Hb("rapp/1:egg", b"<body>x</body>"), "network": change["network"],
+                                     "peers": False, "unused": []}, sort_keys=True, separators=(",", ":")).encode()
+                page = self.in_place([], stated=stated)
+            self.both(page, accepted, why)
+
+    PROBES = (b"https://a.example/x", b"http://www.w3.org/2000/svg", b"http://www.w3.org/2000/svg/more",
+              b"https://www.w3.org/2000/svg", b"http:\\/\\/www.w3.org\\/1999\\/xlink", b"https:\\/\\/B.Example\\/x",
+              b"{return:state.value}", b"xhttp://c.example", b"9wss://d.example", b"_ws://e.example:8443",
+              b"http://stun:f.example.org", b"https://g.example:123456/", b"https://h.example:0", b"https://i.example:0443",
+              b"https://j.example-/", b"https://k.example.", b"https://l.example:443 https://l.example",
+              b"http://localhost:7071 http://localhost http://word", b"stun:m.example.net:19302 turns:n.example.net",
+              b"//o.example/x https://user@p.example mailto:q@r.example", b"https://${host}/x",
+              b"http://www.w3.org/2000/svgz http://www.w3.org/2000/svg-x http://www.w3.org/2000/svg", b"HTTPS://t.example")
+
+    def test_both_find_the_same_sites_in_a_page(self):
+        same = 0
+        for text in self.PROBES:
+            page = self.in_place([], network=[], page=b"<body>" + text + b"</body>")
+            ours, theirs = C.report(page)["parts"][0], self.r13.verify(page)[0]["parts"][0]
+            self.assertEqual((theirs["found"], theirs["undeclared"]), (ours["found"], ours["undeclared"]), text)
+            self.assertEqual(ours["found"], ours["undeclared"])               # nothing was declared
+            same += 1
+        self.assertEqual(same, 23)
+
+    def test_other_parts_beside_the_application(self):
+        agent = [("agent", "Demo", {"demo_agent.py": AGENT})]
+        self.both(self.in_place(agent), True, "an agent beside the application")
+        self.both(self.in_place(agent, label={"agent": "singleton/demo_agent.py"}), True, "the label names the carried agent")
+        self.both(self.in_place(agent, label={"agent": "singleton/other_agent.py"}), False, "the label names an agent that is not carried")
+        self.both(self.in_place([], label={"agent": "singleton/demo_agent.py"}), False, "the label names an agent and none is carried")
+        page = self.in_place(agent)
+        newer = _with_manifest(page, lambda m: m["parts"][1].update(kind="hologram", files={"any": ["value", 1]}))
+        self.both(newer, True, "a part of a kind neither reader knows, with records that are not checked")
 
 
 class ConvertDown(unittest.TestCase):
