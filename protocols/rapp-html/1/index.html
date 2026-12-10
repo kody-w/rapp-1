@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML is all you need: the HTML container</title>
+<style>
+  :root { --ink:#1c1b19; --soft:#5b574f; --paper:#faf7f1; --card:#ffffff; --line:#e4ddd0; --mark:#b4451f; --ok:#1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#ece7dc; --soft:#a8a193; --paper:#161512; --card:#1f1d19; --line:#35322b; --mark:#f08a5d; --ok:#5fd29a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 Georgia, "Iowan Old Style", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 22px 90px; }
+  h1 { font-size: 40px; line-height:1.12; margin: 0 0 10px; letter-spacing:-0.5px; }
+  h2 { font-size: 24px; margin: 46px 0 8px; }
+  h3 { font-size: 18px; margin: 0 0 4px; font-family: -apple-system, "Segoe UI", sans-serif; }
+  p { margin: 10px 0; }
+  .lede { font-size: 20px; color: var(--soft); }
+  .status { display:inline-block; font:600 12px/1 -apple-system,"Segoe UI",sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--mark); border:1px solid var(--mark); border-radius:99px; padding:6px 11px; margin-bottom:18px; }
+  .by { font:14px -apple-system,"Segoe UI",sans-serif; color:var(--soft); margin: 14px 0 0; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin:16px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card p { margin:4px 0 0; font-size:15.5px; color:var(--soft); }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin:16px 0; }
+  .file { font:14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .layer { border-radius:9px; padding:10px 12px; margin:7px 0; border:1px dashed var(--line); }
+  .layer b { font-family:-apple-system,"Segoe UI",sans-serif; }
+  .layer.view { border-style:solid; }
+  .layer.truth { border-color:var(--ok); border-style:solid; }
+  ol.steps { padding-left: 22px; } ol.steps li { margin: 8px 0; }
+  table { width:100%; border-collapse:collapse; font-size:15.5px; margin:12px 0; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font:600 13px -apple-system,"Segoe UI",sans-serif; color:var(--soft); text-transform:uppercase; letter-spacing:.05em; }
+  .note { border-left:3px solid var(--mark); padding:6px 14px; color:var(--soft); margin:16px 0; }
+  a { color: var(--mark); }
+  footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--line); font:14px -apple-system,"Segoe UI",sans-serif; color:var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <span class="status">rapp-html/1 · staging profile in rapp/1</span>
+  <h1>HTML is all you need</h1>
+  <p class="lede">One file that a person can read, an AI can install, and a standard that is not written yet can still join.</p>
+  <p class="by">KodySI · 2026-12-10</p>
+
+  <h2>The problem</h2>
+  <p>An AI ability travels in many shapes today. An agent is a Python file. A skill is a folder with a Markdown file. A card is a JSON file. An egg is a packed bundle. Each shape solves one problem and leaves the others open.</p>
+  <div class="grid">
+    <div class="card"><h3>agent.py</h3><p>It runs. But a person cannot read what it does, and it has no screen.</p></div>
+    <div class="card"><h3>SKILL.md</h3><p>A person can read it. But it is a folder, it has no fingerprint, and it has no screen.</p></div>
+    <div class="card"><h3>Cards and eggs</h3><p>They carry files and fingerprints. But you need a tool to open them.</p></div>
+  </div>
+  <p>Every computer and every phone already has a program that opens HTML. So the answer is not a new file type. The answer is a rule for how to put these things inside a web page.</p>
+
+  <h2>The idea: a container</h2>
+  <p>An HTML container is one <span class="file">.html</span> file with two layers. Think of a shipping container: the box is standard, and what is inside does not change.</p>
+  <div class="box">
+    <div class="layer view"><b>The page (a view).</b> Plain words about what this is, what it does, how to use it and what it may touch. A person reads this.</div>
+    <div class="layer truth"><b>The parts (the truth).</b> The real files, byte for byte: an egg, an agent, a skill with its extra files, a card. Each part has a kind and a fingerprint.</div>
+    <div class="layer"><b>The check.</b> A small script in the page checks each fingerprint when the page opens. It shows pass or fail.</div>
+  </div>
+  <p>The page can be wrong, old or pretty. It does not matter. Only the parts count, and the fingerprints prove them.</p>
+
+  <h2>How to use it</h2>
+  <ol class="steps">
+    <li><b>Read it.</b> Open the file in any browser. No internet is needed. Read what it does and look for the green check.</li>
+    <li><b>Share it.</b> Send the one file by email, chat or a link. The person who gets it can check it without trusting you.</li>
+    <li><b>Take the files out.</b> A tool, or your AI, unpacks the parts. Each file comes out exactly as it went in.</li>
+    <li><b>Install it.</b> Your AI host puts each part where it belongs: an agent into <span class="file">agents/</span>, a skill into a skills folder. It asks you first.</li>
+    <li><b>Run it as a screen.</b> A host can show the same file in a frame. Then the page is the live screen of the thing inside.</li>
+    <li><b>Make one.</b> Hand your agent or skill to the packer, or ask your AI to pack it. The original files are not changed.</li>
+  </ol>
+  <div class="note">Opening a container never runs code and never installs anything. Installing always needs a yes from the person.</div>
+
+  <h2>Why it will still work in ten years</h2>
+  <p>The container does not know what an agent or a skill is. It only knows parts. Three rules keep it open.</p>
+  <table>
+    <tr><th>Rule</th><th>What it means</th></tr>
+    <tr><td><b>Wrap, never rewrite.</b></td><td>A part is carried as it is. So any format, old or new, can ride without change.</td></tr>
+    <tr><td><b>Every part names its kind.</b></td><td>Kinds live in a public list. A new standard joins by adding one line to that list.</td></tr>
+    <tr><td><b>Skip what you do not know.</b></td><td>A reader that meets an unknown kind skips it and still opens the rest. Old readers keep working when new kinds arrive.</td></tr>
+  </table>
+  <p>The web and email stayed alive for decades with the same three rules. A browser from years ago still opens a page that uses tags it never heard of.</p>
+
+  <h2>When a new standard comes out</h2>
+  <ol class="steps">
+    <li>Give the new format a kind name and add it to the list.</li>
+    <li>Put its files in a container as a new part. Nothing else in the container changes.</li>
+    <li>Old readers skip the new part. New readers use it.</li>
+    <li>If one ability exists in two formats, carry both parts in the same file. Each host takes the one it understands.</li>
+  </ol>
+  <p>You do not convert your library. You do not wait for every tool to agree. The file you share today still opens after the next standard arrives.</p>
+
+  <h2>Where it comes from</h2>
+  <p>The container is not a break with the agent file. It is the agent file, grown up. Each step keeps the step before it inside, unchanged.</p>
+  <table>
+    <tr><th>Step</th><th>What it added</th></tr>
+    <tr><td><b>1. agent.py</b></td><td>One file, one job, runs in a Brainstem. Everything traces back to it, so nothing drifts.</td></tr>
+    <tr><td><b>2. RAPP skill</b></td><td>The same agent as a <span class="file">SKILL.md</span>, so other tools can use it.</td></tr>
+    <tr><td><b>3. Card</b></td><td>The agent with its extra files and a signature, in one file to pass around.</td></tr>
+    <tr><td><b>4. HTML container</b></td><td>The same agent inside a page a person can read, check and run.</td></tr>
+  </table>
+  <p>The agent file is still the thing that runs. The reason it exists does not change.</p>
+
+  <h2>The frontier leads, production lands</h2>
+  <p>A format that many people use is not always the best one. The frontier cannot wait for the crowd. But work that stays on the frontier never reaches the people who need it.</p>
+  <p>So the container has one hard duty: it must convert down to what people already run. A plain skill folder. A plain agent file. A card. An egg. Production uses whatever is there, and sometimes that is only a raw <span class="file">SKILL.md</span>.</p>
+  <div class="note">The container holds the full thing. Each common format is a view cut from it. If a format cannot hold a part, the export says what it left out.</div>
+
+  <h2>What stays the same</h2>
+  <div class="grid">
+    <div class="card"><h3>agent.py still runs</h3><p>A Brainstem still loads agent files. The container carries them; it does not replace how they run.</p></div>
+    <div class="card"><h3>Skills still load</h3><p>A skill folder taken out of a container is the same folder. Other tools use it as before.</p></div>
+    <div class="card"><h3>Eggs are still eggs</h3><p>rapp/1 keeps the one definition of an egg. The container only says how an egg rides inside a page.</p></div>
+  </div>
+
+  <h2>Why HTML and not Markdown</h2>
+  <p>HTML holds more in less space, is easier to read, is shared as a link, can answer back with sliders and a copy button, and can show real data. The AI reads both equally well. The person does not. A long text file is skipped; a page is read. A person who reads stays in control of the work. That is the whole reason. Markdown is still right for a short answer and for a file you edit by hand.</p>
+
+  <h2>Try it</h2>
+  <p>The reference tool is one Python file in the rapp/1 repository. It uses the standard library only. It never runs or installs what a page carries.</p>
+  <div class="box file">python3 rapp_html.py pack out.html --title "Tidy" --part agent "Tidy" tidy_agent.py<br>python3 rapp_html.py verify out.html<br>python3 rapp_html.py unpack out.html ./somewhere<br>python3 rapp_html.py export out.html ./somewhere</div>
+  <p><b>pack</b> makes a container. <b>verify</b> checks every fingerprint. <b>unpack</b> takes the files out. <b>export</b> cuts each common format from it: a plain agent file, a plain skill folder, a card, an egg.</p>
+  <p><a href="SPEC.md">Read the specification</a> · <a href="demo.html">Watch one ability grow through four steps</a> · <a href="vectors/tidy.html">Open a real container</a></p>
+
+  <h2>What is proven so far</h2>
+  <p>Three real items were packed by hand first: an agent, a RAPP skill, and a regular skill with extra files. The tool was then built from that work and checked against it. These are the agents' recorded results on 2026-12-10.</p>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Files come back identical after the trip</td><td>15 of 15</td></tr>
+    <tr><td>The egg keeps its address</td><td>1 of 1</td></tr>
+    <tr><td>Pages open with no errors and no network use</td><td>3 of 3</td></tr>
+    <tr><td>One changed byte is caught</td><td>3 of 3 pages</td></tr>
+    <tr><td>An unknown kind is skipped and the rest opens</td><td>yes</td></tr>
+    <tr><td>Hand-made and tool-made files match byte for byte</td><td>3 of 3</td></tr>
+    <tr><td>Exports that load in their own tools</td><td>7 of 7</td></tr>
+    <tr><td>Frames in the four-step demo that verify</td><td>4 of 4</td></tr>
+  </table>
+  <div class="note">Not proven yet: the drop-in agent has not run in a live Brainstem, and no second reader has been written by someone who did not see the first. The profile is staging. It moves up only after use on more than one install.</div>
+
+  <footer>Copyright RapterBox LLC. The idea that HTML is the better medium between a person and an AI comes from Thariq Shihipar: his article "The unreasonable effectiveness of HTML" (claude.dev, 2026-05-20) and the podcast "How I AI". The page rules follow the html-anything project.</footer>
+</main>
+</body>
+</html>
