@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="generator" content="rapp-html/1">
+<title>{{TITLE}}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f5f1;--ink:#1c1b18;--soft:#6b675e;--card:#fff;--line:#e2dfd6;--ok:#1f7a4d;--bad:#b3261e;--skip:#8a6d1a}
+@media (prefers-color-scheme:dark){:root{--bg:#161512;--ink:#f1efe8;--soft:#a39e92;--card:#201f1b;--line:#34322c;--ok:#6fcf97;--bad:#ff8a80;--skip:#e2c15a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 22px}
+#verdict{border-radius:12px;padding:14px 16px;margin:0 0 22px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+#verdict[data-state=pass]{color:var(--ok)}
+#verdict[data-state=fail]{color:var(--bad)}
+.part{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.part h2{font-size:19px;margin:0}
+.kind{color:var(--soft);font-size:14px}
+.state{font-size:15px;font-weight:600;margin:6px 0 0}
+.state[data-state=pass]{color:var(--ok)}
+.state[data-state=fail]{color:var(--bad)}
+.state[data-state=skip]{color:var(--skip)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:12px 18px}
+button:disabled{opacity:.4;cursor:not-allowed}
+details{margin-top:10px;color:var(--soft);font-size:13px}
+details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:2px 0 8px}
+#host{margin:0 0 22px}
+.foot{color:var(--soft);font-size:14px;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+<h1>{{TITLE}}</h1>
+<p class="lead">{{LEAD}}</p>
+<p id="verdict" data-state="wait">Checking the contents.</p>
+<div id="host" hidden></div>
+<div id="parts"></div>
+<noscript><p>This page needs scripts to check the contents. The contents are still inside this file.</p></noscript>
+<p class="foot">Opening this file runs nothing and adds nothing to your computer. Each item was checked against its fingerprint when the page opened.</p>
+</main>
+<script type="application/json" id="rapp-html-manifest">{{MANIFEST}}</script>
+{{FILES}}
+<script>
+(function () {
+  "use strict";
+  var KINDS = { egg: "Egg", agent: "Agent", skill: "Skill", card: "Card", legacy: "Older egg" };
+  var K = [1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+  function sha256(bytes) {
+    var h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var len = bytes.length, total = ((len + 9 + 63) >> 6) << 6;
+    var m = new Uint8Array(total);
+    m.set(bytes); m[len] = 0x80;
+    var view = new DataView(m.buffer);
+    view.setUint32(total - 8, Math.floor(len / 536870912));
+    view.setUint32(total - 4, (len * 8) >>> 0);
+    var w = new Int32Array(64);
+    for (var o = 0; o < total; o += 64) {
+      for (var i = 0; i < 16; i++) w[i] = view.getInt32(o + i * 4);
+      for (i = 16; i < 64; i++) {
+        var a = w[i - 15], b = w[i - 2];
+        var s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+        var s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var A = h[0], B = h[1], C = h[2], D = h[3], E = h[4], F = h[5], G = h[6], H = h[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = ((E >>> 6) | (E << 26)) ^ ((E >>> 11) | (E << 21)) ^ ((E >>> 25) | (E << 7));
+        var t1 = (H + S1 + ((E & F) ^ (~E & G)) + K[i] + w[i]) | 0;
+        var S0 = ((A >>> 2) | (A << 30)) ^ ((A >>> 13) | (A << 19)) ^ ((A >>> 22) | (A << 10));
+        var t2 = (S0 + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+        H = G; G = F; F = E; E = (D + t1) | 0; D = C; C = B; B = A; A = (t1 + t2) | 0;
+      }
+      h[0] = (h[0] + A) | 0; h[1] = (h[1] + B) | 0; h[2] = (h[2] + C) | 0; h[3] = (h[3] + D) | 0;
+      h[4] = (h[4] + E) | 0; h[5] = (h[5] + F) | 0; h[6] = (h[6] + G) | 0; h[7] = (h[7] + H) | 0;
+    }
+    var out = "";
+    for (var j = 0; j < 8; j++) out += ("00000000" + (h[j] >>> 0).toString(16)).slice(-8);
+    return out;
+  }
+  function utf8(s) { return new TextEncoder().encode(s); }
+  function tagged(space, bytes) {
+    var p = utf8(space + "\n"), all = new Uint8Array(p.length + bytes.length);
+    all.set(p); all.set(bytes, p.length);
+    return sha256(all);
+  }
+  function canon(v) {
+    if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+    if (v && typeof v === "object") {
+      return "{" + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ":" + canon(v[k]); }).join(",") + "}";
+    }
+    return JSON.stringify(v);
+  }
+  function decode(b64) {
+    if (!/^(?:[A-Za-z0-9+\/]{4})*(?:[A-Za-z0-9+\/]{2}==|[A-Za-z0-9+\/]{3}=)?$/.test(b64)) throw new Error("not base64");
+    var bin = atob(b64), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function eggAddress(bytes) {
+    var text;
+    if (bytes.length > 30 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4) {
+      var v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      var size = v.getUint32(18, true), nlen = v.getUint16(26, true), xlen = v.getUint16(28, true);
+      var name = new TextDecoder().decode(bytes.subarray(30, 30 + nlen));
+      if (name !== "manifest.json") return null;
+      var start = 30 + nlen + xlen;
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(start, start + size));
+    } else {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    }
+    var man = JSON.parse(text);
+    if (!man || man.schema !== "rapp/1-egg") return null;
+    delete man.sig;
+    return tagged("rapp/1:egg-manifest", utf8(canon(man)));
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function save(name, bytes, type) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }));
+    a.download = name.split("/").pop();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  var root = document.documentElement, verdict = document.getElementById("verdict");
+  var list = document.getElementById("parts"), manifest, bad = 0, good = 0, skipped = 0;
+  try {
+    manifest = JSON.parse(document.getElementById("rapp-html-manifest").textContent);
+    if (manifest.schema !== "rapp-html/1" || !Array.isArray(manifest.parts)) throw new Error("schema");
+  } catch (e) {
+    root.setAttribute("data-rapp-verify", "fail");
+    verdict.setAttribute("data-state", "fail");
+    verdict.textContent = "This file cannot be read. Do not use it.";
+    return;
+  }
+  manifest.parts.forEach(function (part, pi) {
+    var box = el("section", "part"), row = el("div", "row"), head = el("div");
+    var known = Object.prototype.hasOwnProperty.call(KINDS, part.kind);
+    head.appendChild(el("div", "kind", known ? KINDS[part.kind] : "Something newer"));
+    head.appendChild(el("h2", null, String(part.name)));
+    row.appendChild(head);
+    var state = el("p", "state"), det = el("details"), loaded = [], ok = true, files = Array.isArray(part.files) ? part.files : [];
+    det.appendChild(el("summary", null, "Details"));
+    box.setAttribute("data-kind", String(part.kind));
+    if (!known) {
+      skipped++;
+      state.setAttribute("data-state", "skip");
+      state.textContent = "This reader does not know this kind. It was skipped.";
+      box.setAttribute("data-verify", "skip");
+      det.appendChild(el("span", null, "Kind"));
+      det.appendChild(el("code", null, String(part.kind)));
+    } else {
+      files.forEach(function (f, fi) {
+        var got = "", bytes = null;
+        try {
+          if (f.encoding !== "base64") throw new Error("encoding");
+          bytes = decode(document.getElementById("rapp-html-file-" + pi + "-" + fi).textContent);
+          got = tagged("rapp/1:egg", bytes);
+        } catch (e) { got = ""; }
+        var match = got !== "" && got === f.hash;
+        if (!match) ok = false; else loaded.push({ path: f.path, bytes: bytes, type: f.media_type });
+        det.appendChild(el("span", null, f.path + (match ? " (unchanged)" : " (changed)")));
+        det.appendChild(el("code", null, "fingerprint " + f.hash));
+        if (match && part.kind === "egg") {
+          var addr = null;
+          try { addr = eggAddress(bytes); } catch (e) { addr = null; }
+          if (addr) { det.appendChild(el("code", null, "egg address " + addr)); box.setAttribute("data-egg-address", addr); }
+          else ok = false;
+        }
+      });
+      if (!files.length) ok = false;
+      if (ok) good++; else bad++;
+      state.setAttribute("data-state", ok ? "pass" : "fail");
+      state.textContent = ok ? "Unchanged" : "Changed. Do not use it.";
+      box.setAttribute("data-verify", ok ? "pass" : "fail");
+      var btn = el("button", null, files.length > 1 ? "Save " + files.length + " files" : "Save");
+      btn.disabled = !ok;
+      btn.addEventListener("click", function () { loaded.forEach(function (f) { save(f.path, f.bytes, f.type); }); });
+      row.appendChild(btn);
+    }
+    box.appendChild(row); box.appendChild(state); box.appendChild(det);
+    list.appendChild(box);
+  });
+  var pass = bad === 0 && good > 0;
+  root.setAttribute("data-rapp-verify", pass ? "pass" : "fail");
+  root.setAttribute("data-rapp-skipped", String(skipped));
+  verdict.setAttribute("data-state", pass ? "pass" : "fail");
+  verdict.textContent = pass ? "Everything in this file is unchanged." : "Something in this file was changed. Do not use it.";
+
+  // Inside a host: the store's existing rapp-cartridge/1.0 messages only. Nothing is sent without a yes.
+  if (window.parent !== window) {
+    var host = document.getElementById("host"), asked = false;
+    window.addEventListener("message", function (ev) {
+      var d = ev.data;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "rapp:cartridge" && d.schema === "rapp-cartridge/1.0" && !asked) {
+        if (!pass || !d.capabilities || !d.capabilities.can_post_chat) return;
+        asked = true;
+        var add = el("button", "main", "Add to my Brainstem");
+        host.appendChild(add); host.hidden = false;
+        add.addEventListener("click", function () {
+          if (add.getAttribute("data-step") !== "yes") { add.setAttribute("data-step", "yes"); add.textContent = "Yes, add it"; return; }
+          add.disabled = true; add.textContent = "Asked. Waiting for an answer.";
+          window.parent.postMessage({ type: "rapp:chat", id: "rapp-html-add", message: "Add the contents of the HTML cartridge \"" + manifest.title + "\" to my Brainstem." }, "*");
+        });
+      }
+      if (d.type === "rapp:chat:result" && d.id === "rapp-html-add") {
+        var b = host.querySelector("button");
+        if (b) b.textContent = d.error ? "It was not added." : "Done.";
+      }
+    });
+    window.parent.postMessage({ type: "rapp:get_cartridge" }, "*");
+  }
+})();
+</script>
+</body>
+</html>
