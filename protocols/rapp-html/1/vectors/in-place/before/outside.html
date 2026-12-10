@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sky Notes — shared</title>
+<meta name="description" content="A made-up page that loads code and data from outside sites. For the rapp-html/1 vectors; it is never run.">
+<link rel="stylesheet" href="https://fonts.example.net/css/sky.css">
+<script src="https://cdn.example.org/lib/notes@1.2.3/notes.min.js"></script>
+</head>
+<body>
+<h1>Sky Notes</h1>
+<ul id="notes"></ul>
+<p><a href="https://docs.example.com/sky-notes">Read the guide</a> (a link; not a site the page contacts)</p>
+<script>
+fetch("https://api.example.org/v1/notes").then(function (r) { return r.json(); }).then(function (rows) {
+  rows.forEach(function (row) { var li = document.createElement("li"); li.textContent = row.text; document.getElementById("notes").appendChild(li); });
+});
+var live = new WebSocket("wss://live.example.org:8443/room");
+</script>
+</body>
+</html>

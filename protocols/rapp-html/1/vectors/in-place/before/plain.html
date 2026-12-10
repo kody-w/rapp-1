@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tally</title>
+<meta name="description" content="Count things with one button. Made up for the rapp-html/1 vectors.">
+<style>body{font:18px system-ui;margin:40px}button{font:inherit;padding:8px 16px}</style>
+</head>
+<body>
+<h1>Tally</h1>
+<p>Count: <b id="n">0</b></p>
+<button id="add">Add one</button>
+<script>
+var n = Number(localStorage.getItem("tally") || 0);
+function show() { document.getElementById("n").textContent = n; }
+document.getElementById("add").onclick = function () { n += 1; localStorage.setItem("tally", n); show(); };
+show();
+</script>
+</body>
+</html>

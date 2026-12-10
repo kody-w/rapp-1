@@ -25,6 +25,53 @@ def big_page():
     return rapp_html.pack("Big", [("skill", "Big", {"SKILL.md": skill, "assets/noise.bin": noise})])
 
 
+# SPEC section 13: four made-up pages, each before and after `embed`. (label fields, network, peers)
+IN_PLACE = {
+    "plain.html": ({"category": "productivity"}, [], False),
+    "outside.html": ({"category": "productivity"},
+                     ["api.example.org", "cdn.example.org", "fonts.example.net", "live.example.org:8443"], False),
+    "no-body-end.html": ({}, [], False),
+    "body-in-script.html": ({"name": "Page maker", "summary": "Writes a small page."}, [], True),
+}
+
+
+def in_place_label(name, octets, extra):
+    """The store label `embed` writes for a vector page: derived from the page, as the command line does."""
+    text = octets.decode("utf-8")
+    title = re.search(r"<title>(.*?)</title>", text, re.S).group(1)
+    words = re.search(r'<meta name="description" content="([^"]*)"', text)
+    label = {"schema": rapp_html.APPLICATION_SCHEMA, "id": re.sub(r"[^a-z0-9]+", "_", name[:-5]).strip("_"),
+             "name": html.unescape(title), "version": "1.0.0", "publisher": "@reader",
+             "summary": html.unescape(words.group(1)) if words else html.unescape(title),
+             "tags": ["rapplication"], "ui": "ui/index.html"}
+    label.update(extra)
+    return label
+
+
+def in_place_page(name):
+    before = (HERE / "in-place" / "before" / name).read_bytes()
+    extra, network, peers = IN_PLACE[name]
+    return rapp_html.embed(before, in_place_label(name, before, extra), network, peers)
+
+
+def packed_application():
+    """`outside.html` in the packed form: the same application page, carried like any file."""
+    name = "outside.html"
+    before = (HERE / "in-place" / "before" / name).read_bytes()
+    extra, network, peers = IN_PLACE[name]
+    label = in_place_label(name, before, extra)
+    files = {label["id"] + "/manifest.json": rapp_html.R.canonical(label).encode("utf-8"),
+             label["id"] + "/" + label["ui"]: before,
+             "page.json": rapp_html.page_octets(rapp_html.R.Hb("rapp/1:egg", before), network, peers)}
+    return rapp_html.pack(label["name"], [("application", label["name"], files)])
+
+
+def build_in_place():
+    for name in IN_PLACE:
+        (HERE / "in-place" / name).write_bytes(in_place_page(name))
+    (HERE / "app-packed.html").write_bytes(packed_application())
+
+
 def build():
     pages = {}
     for page in sorted(HERE.glob("*.html")):
@@ -34,8 +81,14 @@ def build():
     big = big_page()
     generated = {"big.html": {"sha256": hashlib.sha256(big).hexdigest(), "octets": len(big),
                               "expect": rapp_html.report(big)}}
+    in_place = {}
+    for page in sorted((HERE / "in-place").glob("*.html")):
+        octets, before = page.read_bytes(), (HERE / "in-place" / "before" / page.name).read_bytes()
+        in_place[page.name] = {"sha256": hashlib.sha256(octets).hexdigest(), "octets": len(octets),
+                               "before_sha256": hashlib.sha256(before).hexdigest(), "before_octets": len(before),
+                               "expect": rapp_html.report(octets)}
     return {"schema": "rapp-html/1-vectors", "status": "staging", "pages": pages, "generated": generated,
-            "record_only": RECORD_ONLY}
+            "in_place": in_place, "record_only": RECORD_ONLY}
 
 
 def refresh_views():
@@ -58,6 +111,8 @@ def refresh_views():
 
 
 if __name__ == "__main__":
+    if "--build-in-place" in sys.argv:
+        build_in_place()
     if "--refresh-view" in sys.argv:
         if "--check" in sys.argv:
             sys.exit("--refresh-view cannot be combined with --check")
