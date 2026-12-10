@@ -38,11 +38,11 @@ details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo
 <main>
 <h1>{{TITLE}}</h1>
 <p class="lead">{{LEAD}}</p>
-<p id="verdict" data-state="wait">Checking the contents.</p>
+<p id="verdict" data-state="wait">Checking fingerprints (basic check only).</p>
 <div id="host" hidden></div>
 <div id="parts"></div>
 <noscript><p>This page needs scripts to check the contents. The contents are still inside this file.</p></noscript>
-<p class="foot">Opening this file runs nothing and adds nothing to your computer. Each item was checked against its fingerprint when the page opened.</p>
+<p class="foot">Opening runs this page's checking script. Nothing carried runs or installs. This is a basic check only, not full profile verification or proof of authorship. A host must verify the container independently before installation.</p>
 </main>
 <script type="application/json" id="rapp-html-manifest">{{MANIFEST}}</script>
 {{FILES}}
@@ -182,7 +182,7 @@ details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo
       if (!files.length) ok = false;
       if (ok) good++; else bad++;
       state.setAttribute("data-state", ok ? "pass" : "fail");
-      state.textContent = ok ? "Unchanged" : "Changed. Do not use it.";
+      state.textContent = ok ? "Fingerprints match (basic check only)." : "Check failed. Do not use it.";
       box.setAttribute("data-verify", ok ? "pass" : "fail");
       var btn = el("button", null, files.length > 1 ? "Save " + files.length + " files" : "Save");
       btn.disabled = !ok;
@@ -196,31 +196,42 @@ details code{display:block;word-break:break-all;font:12px/1.5 ui-monospace,Menlo
   root.setAttribute("data-rapp-verify", pass ? "pass" : "fail");
   root.setAttribute("data-rapp-skipped", String(skipped));
   verdict.setAttribute("data-state", pass ? "pass" : "fail");
-  verdict.textContent = pass ? "Everything in this file is unchanged." : "Something in this file was changed. Do not use it.";
+  verdict.textContent = pass ? "Checked fingerprints match (basic check only). Host verification required." : "Basic check failed. Do not use it.";
 
-  // Inside a host: the store's existing rapp-cartridge/1.0 messages only. Nothing is sent without a yes.
   if (window.parent !== window) {
-    var host = document.getElementById("host"), asked = false;
+    var parentOrigin;
+    try { parentOrigin = new URL(document.referrer).origin; } catch (e) { return; }
+    if (parentOrigin === "null" || !pass) return;
+    var host = document.getElementById("host"), connected = false, requested = false;
+    var add = el("button", "main", "Connect to host");
+    host.appendChild(add); host.hidden = false;
+    add.addEventListener("click", function () {
+      if (!connected) {
+        add.disabled = true; add.textContent = "Waiting for host support.";
+        window.parent.postMessage({ type: "rapp:get_cartridge" }, parentOrigin);
+        return;
+      }
+      if (requested) return;
+      requested = true;
+      add.disabled = true; add.textContent = "Requested. Approval is in the host.";
+      var parts = manifest.parts.filter(function (p) {
+        return Object.prototype.hasOwnProperty.call(KINDS, p.kind);
+      }).map(function (p) { return p.files.map(function (f) { return f.hash; }); });
+      window.parent.postMessage({ type: "rapp:invoke", id: "rapp-html-add", args: { action: "add", schema: "rapp-html/1", parts: parts } }, parentOrigin);
+    });
     window.addEventListener("message", function (ev) {
+      if (ev.source !== window.parent || ev.origin !== parentOrigin || !add.disabled) return;
       var d = ev.data;
       if (!d || typeof d !== "object") return;
-      if (d.type === "rapp:cartridge" && d.schema === "rapp-cartridge/1.0" && !asked) {
-        if (!pass || !d.capabilities || !d.capabilities.can_post_chat) return;
-        asked = true;
-        var add = el("button", "main", "Add to my Brainstem");
-        host.appendChild(add); host.hidden = false;
-        add.addEventListener("click", function () {
-          if (add.getAttribute("data-step") !== "yes") { add.setAttribute("data-step", "yes"); add.textContent = "Yes, add it"; return; }
-          add.disabled = true; add.textContent = "Asked. Waiting for an answer.";
-          window.parent.postMessage({ type: "rapp:chat", id: "rapp-html-add", message: "Add the contents of the HTML cartridge \"" + manifest.title + "\" to my Brainstem." }, "*");
-        });
+      if (d.type === "rapp:cartridge" && d.schema === "rapp-cartridge/1.0" && !connected) {
+        if (!d.capabilities || d.capabilities.can_install_html !== true) return;
+        connected = true;
+        add.disabled = false; add.textContent = "Ask host to add";
       }
-      if (d.type === "rapp:chat:result" && d.id === "rapp-html-add") {
-        var b = host.querySelector("button");
-        if (b) b.textContent = d.error ? "It was not added." : "Done.";
+      if (requested && d.type === "rapp:invoke:result" && d.id === "rapp-html-add") {
+        add.textContent = d.ok === true ? "Host reports it was added." : "It was not added.";
       }
     });
-    window.parent.postMessage({ type: "rapp:get_cartridge" }, "*");
   }
 })();
 </script>

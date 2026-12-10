@@ -1,13 +1,19 @@
-"""HTML cartridge: looks inside one HTML container (rapp-html/1, staging) and, with your yes, adds its agents.
+"""HTML cartridge: inspects one HTML container (rapp-html/1, staging); host-confirmed consent adds its agents.
 
 Drop this file into a Brainstem's agents/ folder. It changes nothing in the Brainstem itself.
 
   look  reads the page, checks every file against its fingerprint, and says what is inside. It writes nothing.
-  add   needs the person's own yes. It copies each checked agent file into agents/. It never writes over a file
+  add   needs host-authenticated consent. It copies each checked agent file into agents/. It never writes over a file
         and never runs what it copies. Eggs, skills and cards are not installed here: with `to` they are copied
         into that folder so the right tool can open them.
 
 A kind this file does not know is skipped; the rest still opens. Standard library only. Made by KodySI.
+
+The model-facing perform() cannot grant consent, including through extra keyword arguments. A trusted host
+must independently verify the container and show its files before approval, then call add() directly with
+host_consent=True and approved_fingerprint from look(). These are host-only arguments, not tool parameters.
+The fingerprint binds approval to the exact page snapshot; any changed bytes need new approval. The legacy
+yes argument is ignored. Never expose add() as a model-callable tool.
 """
 import base64
 import hashlib
@@ -57,7 +63,11 @@ def _safe(path):
 def open_container(path):
     """Returns (title, parts). Each part: {kind, name, state: ok|changed|skipped, files: {path: octets}}."""
     with open(path, "rb") as handle:
-        text = handle.read().decode("utf-8")
+        return _open_container(handle.read())
+
+
+def _open_container(page):
+    text = page.decode("utf-8")
     manifest = json.loads(_element(text, MANIFEST_OPEN))
     if not isinstance(manifest, dict) or manifest.get("schema") != SCHEMA or not isinstance(manifest.get("parts"), list):
         raise ValueError("this is not an HTML container this file can read")
@@ -83,29 +93,38 @@ def open_container(path):
             state = "changed"
         if kind == "agent" and state == "ok" and not (len(files) == 1 and _AGENT_FILE.fullmatch(next(iter(files)))):
             state = "changed"
+        if kind == "skill" and "SKILL.md" not in files:
+            state = "changed"
         parts.append({"kind": kind, "name": name, "state": state, "files": files if state == "ok" else {}})
     return str(manifest.get("title", "")), parts
 
 
 def look(path):
-    title, parts = open_container(path)
+    return _inspect(path)[0]
+
+
+def _inspect(path):
+    with open(path, "rb") as handle:
+        page = handle.read()
+    title, parts = _open_container(page)
     bad = [p["name"] for p in parts if p["state"] == "changed"]
     lines = ["%s: %s (%s)" % (p["kind"], p["name"],
              {"ok": "unchanged", "changed": "CHANGED", "skipped": "not known here, skipped"}[p["state"]]) for p in parts]
     line = '"%s" carries %d thing%s. ' % (title, len(parts), "" if len(parts) == 1 else "s")
     line += "Something was changed. Do not use it." if bad else "Everything is unchanged. Nothing was added."
-    return {"ok": not bad, "title": title, "parts": lines, "line": line}
+    return {"ok": not bad, "title": title, "parts": lines, "line": line,
+            "fingerprint": _fingerprint(page)}, parts
 
 
-def add(path, yes, agents_dir, to=None):
-    seen = look(path)
+def add(path, yes, agents_dir, to=None, *, host_consent=False, approved_fingerprint=None):
+    seen, parts = _inspect(path)
     if not seen["ok"]:
         return seen
-    if str(yes).strip().lower() not in ("yes", "true", "y"):
-        seen["line"] = seen["line"].replace("Nothing was added.", "Say yes to add it. Nothing was added.")
+    if host_consent is not True or approved_fingerprint != seen["fingerprint"]:
+        seen["line"] = "Needs the person's yes in the trusted host for these exact bytes. Nothing was added."
         seen["ok"] = False
+        seen["needs_consent"] = True
         return seen
-    _, parts = open_container(path)
     added, kept, copied = [], [], []
     for pi, part in enumerate(parts):
         if part["state"] != "ok":
@@ -144,11 +163,11 @@ class HtmlCartridgeAgent(BasicAgent):
         self.metadata = {
             "name": self.name,
             "description": "Looks inside an HTML container file and says what it carries and whether it is unchanged. "
-                           "With the person's own yes, adds the agents it carries. It never runs what it carries.",
+                           "Installation needs the person's approval in the trusted host, not a tool argument. "
+                           "It never runs what it carries.",
             "parameters": {"type": "object", "properties": {
                 "action": {"type": "string", "enum": ["look", "add"]},
                 "path": {"type": "string", "description": "The .html file."},
-                "yes": {"type": "string", "description": "add: the person's own 'yes'. Never fill this in for them."},
                 "to": {"type": "string", "description": "add: a folder for the eggs, skills and cards it carries."}},
                 "required": ["path"]},
         }
