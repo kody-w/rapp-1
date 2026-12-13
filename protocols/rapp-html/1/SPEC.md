@@ -109,7 +109,8 @@ it says in a file it carries.
 
 - Opening the page **MUST NOT** run, import, hatch or install anything it carries. The view makes no network
   request and loads nothing from outside the file. It works offline. An in-place page (section 13) is not the
-  view: it is the application, it runs as it did before, and the outside sites it uses are declared.
+  view: it is the application, it runs as it did before, and the outside sites it uses are declared. A live face
+  (section 14) plays only on the person's click, in the frame that section pins.
 - The reference view checks known parts' fingerprints in the browser. It labels its result **basic check only**.
   It does not implement all canonical, path and kind checks in section 4 and is not a conforming reader.
 - **The page shows the thing, not only its fingerprint.** The reference view shows each checked file by its
@@ -294,6 +295,7 @@ name; everything needed is inside the file).
    path grammar. The reference reader accepts the path. No producer here emits it (section 13 puts the store
    label in `<id>/manifest.json`). Which reading is right?
 9. **Section 13.** Its own questions are at its end.
+10. **Section 14.** Its own questions are at its end.
 
 ## 12. Proposal: the container's own address
 
@@ -515,3 +517,75 @@ the store's owner accepts it, a page-only application passes this profile and do
    publisher from the caller. The store's category list has no word for a game.
 6. **Pages that count their own scripts.** The region adds inert `script` elements. A page that lists every
    `script` element sees them. None of the three pages tried does this.
+
+## 14. Proposal: a live face, played on the person's click
+
+**This section is a proposal inside a staging profile. The owner reviews it before anything relies on it.**
+It adds no kind, hash tag, egg variant, bridge message or endpoint. It names one thing a view may do with an
+`egg` part it already carries.
+
+Some carried things are a picture that moves: a collectible card whose art is a small scene. Section 5 shows a
+carried HTML page still. This section lets the person, and only the person, play one, without giving it this
+page, the network, the person's files or anything it could install.
+
+### 14.1 What a face is
+
+A **face** is the root file `ui.html` of a `rapplication` egg carried as an `egg` part (rapp/1 §9.2, which already
+lets that variant carry one `ui.html`). Its other files in the same egg are its assets. A face is the innermost
+level: it never opens, plays or installs a container or egg, and a sub-egg (`neighborhood`, `estate`, `sealed`) is
+played, if at all, by these same rules on its own.
+
+### 14.2 Playing it
+
+- A view **MAY** offer a "Play" control for a face. Until the person uses it, the face is shown as section 5
+  says (still, empty `sandbox`). Nothing plays on opening, on hover or by a timer.
+- The view plays a face only after the container passed its check and the egg passed rapp/1 §9.3 steps (0)-(2)
+  in this view.
+- The face runs in a new frame whose `sandbox` attribute is exactly `allow-scripts`: no `allow-same-origin`,
+  `allow-popups`, `allow-forms`, `allow-top-navigation`, `allow-modals` or `allow-downloads`. Its origin is
+  opaque, so it reaches no storage of this page or site.
+- The frame's document is `srcdoc`: first the element
+  `<meta http-equiv="Content-Security-Policy" content="FACE_CSP">`, then the octets of `ui.html` (UTF-8). FACE_CSP is
+  exactly:
+
+  `default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; worker-src blob:; connect-src blob: data:; form-action 'none'; base-uri 'none'`
+
+- A `srcdoc` frame also inherits the view's own Content-Security-Policy, and both policies apply. So a view that
+  plays a face **MUST** itself allow what the face needs:
+  - in `script-src`, the face's inline scripts and `blob:`;
+  - in `style-src`, its inline styles;
+  - in `img-src`, `blob:`.
+
+  A view whose policy lists hashes or nonces **MUST** add the face's own `sha256-` hashes, because `'unsafe-inline'`
+  is ignored beside them. A view that can't allow these **MUST NOT** offer "Play"; it shows the still face.
+- Its assets go in by one message from the view to that frame after it loads:
+  `{type:"rapp:face-files", files:{<path>: <octets>, …}}`, holding every file of the egg except `manifest.json`,
+  `rappid.json` and `agent.py`. The view acts on no message from the frame.
+- The view labels the frame as carried content, not part of the page, and moves no keyboard focus into it.
+  "Stop" removes the frame. When the person prefers reduced motion, the control says so before it plays.
+- Playing installs nothing, hatches nothing and runs no carried `agent.py`. Section 5's installing rules are unchanged.
+- A hash proves neither authorship nor safety (section 5). A signed egg is shown as signed only after its
+  signature verifies.
+
+### 14.3 Hosts
+
+A host **MAY** play a face without a click (for example the one card under the pointer in a grid). When it does,
+it uses at least the frame, `sandbox`, FACE_CSP and message rules of 14.2, and its host duties (section 5) still hold.
+
+### 14.4 Acceptance vectors
+
+| Vector | Required result |
+|---|---|
+| The face calls `fetch` to any site, opens a WebSocket or loads a remote script | Refused by FACE_CSP. |
+| The face reads `localStorage`, `indexedDB` or `document.cookie` of the view | No access: opaque origin. |
+| The face navigates the top window, opens a window or submits a form | Blocked by the sandbox. |
+| The face posts a message to the view | The view ignores it. |
+| The egg's `ui.html` changed after packing | The egg fails §9.3; the face does not play. |
+| The view's own policy allows only its own script hashes | It adds the face's hashes and `blob:`, or offers no "Play". |
+
+### 14.5 Questions for the owner
+
+1. **WebAssembly.** FACE_CSP allows no `wasm-unsafe-eval`, so a face cannot run WebAssembly. Allow it?
+2. **The name.** "Face" is RAR's word for a card's art. Is it right for any egg's `ui.html`?
+3. **Inputs.** Should the view tell a face anything (a seed, a size, reduced motion) in the same message, under
+   fixed member names? RAR cards pass `RAR_CARD`; this section pins none.
