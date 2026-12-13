@@ -550,6 +550,14 @@ played, if at all, by these same rules on its own.
 
   `default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; worker-src blob:; connect-src blob: data:; form-action 'none'; base-uri 'none'`
 
+- A `srcdoc` frame also inherits the view's own Content-Security-Policy, and both policies apply. So a view that
+  plays a face **MUST** itself allow what the face needs:
+  - in `script-src`, the face's inline scripts and `blob:`;
+  - in `style-src`, its inline styles;
+  - in `img-src`, `blob:`.
+
+  A view whose policy lists hashes or nonces **MUST** add the face's own `sha256-` hashes, because `'unsafe-inline'`
+  is ignored beside them. A view that can't allow these **MUST NOT** offer "Play"; it shows the still face.
 - Its assets go in by one message from the view to that frame after it loads:
   `{type:"rapp:face-files", files:{<path>: <octets>, …}}`, holding every file of the egg except `manifest.json`,
   `rappid.json` and `agent.py`. The view acts on no message from the frame.
@@ -573,6 +581,7 @@ it uses at least the frame, `sandbox`, FACE_CSP and message rules of 14.2, and i
 | The face navigates the top window, opens a window or submits a form | Blocked by the sandbox. |
 | The face posts a message to the view | The view ignores it. |
 | The egg's `ui.html` changed after packing | The egg fails §9.3; the face does not play. |
+| The view's own policy allows only its own script hashes | It adds the face's hashes and `blob:`, or offers no "Play". |
 
 ### 14.5 Questions for the owner
 
