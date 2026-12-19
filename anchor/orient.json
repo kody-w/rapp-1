@@ -1,16 +1,16 @@
 {
  "schema": "rapp/1-anchor",
- "generated_utc": "2026-10-07T21:19:01.000Z",
+ "generated_utc": "2026-12-10T17:46:55.000Z",
  "stream_id": "rappid:@kody-w/rapp-1-anchor:a4298c417789ecff68b7be3df4d8b90d397c43f972eaf839977db16dbe02acc6",
  "head": {
-  "seq": 21,
-  "frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
-  "payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9"
+  "seq": 22,
+  "frame_hash": "327a5426610a3989553f5c76fbad293b8cda5b6cc2faacc0cbf50cba216cde94",
+  "payload_hash": "d7086bbbcf3112e19f9afce243f8e7052fa449b18293bf620292541ce6ba80bd"
  },
  "spec": {
-  "revision": "rev-21",
-  "revision_frame_hash": "0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58",
-  "revision_payload_hash": "37107e01740d75186fccb9934e04aa0e1c80acc8c743ee3e3d4dfe3bf18b71a9",
+  "revision": "rev-22",
+  "revision_frame_hash": "327a5426610a3989553f5c76fbad293b8cda5b6cc2faacc0cbf50cba216cde94",
+  "revision_payload_hash": "d7086bbbcf3112e19f9afce243f8e7052fa449b18293bf620292541ce6ba80bd",
   "schema": "rapp-spec-revision/1",
   "materialized_path": "SPEC.md",
   "normative_path": "SPEC.md",
@@ -18,7 +18,7 @@
   "normative_sha256": "e81e20ba9402ee96422f73e9ef737eba100264155c8f77521600766be8fb21e9",
   "normative_bytes": 89846,
   "canonical_repo": "https://github.com/kody-w/rapp-1",
-  "commit": "49a62e82a64d04e174ed8677338b2e417d5ab44e"
+  "commit": "f11b56d487507cd2317ca1a1804f2d175113e4ff"
  },
  "registered_kinds": [
   "body.pulse",
@@ -175,9 +175,9 @@
   "rapp-layer/1": {
    "status": "live",
    "spec_path": "protocols/rapp-layer/1/SPEC.md",
-   "spec_sha256": "623a02ea7547b65dac8b11c2b89771103b26ae4d0c623960696fc561de4f74d3",
+   "spec_sha256": "320c04ba09fbe6ebe95cfe86a422432c52c3bd08512117d66e8a9dd2403319fc",
    "schema_path": "protocols/rapp-layer/1/schema.json",
-   "schema_sha256": "1eb7400125f1ff3870be32bcd9f8a6404475a55afd1280db6edf5f7ecdd1e7af"
+   "schema_sha256": "08b6739706343483d60a0ae8ac2bc1ed336fea6d6568f05ad129dc15eada4149"
   },
   "rapp-trust/1": {
    "status": "live",
@@ -237,7 +237,7 @@
  },
  "index": {
   "path": "anchor/index.json",
-  "sha256": "ba019cad87b14713cc51cfdcf8f2378767e76e1381a381a748d272f5f0b1a276",
-  "bytes": 9968
+  "sha256": "c0c05f106cfd4d3b9dc1fd6c62863c9d679e0ffd548670220fad45ed9907957e",
+  "bytes": 10338
  }
 }
