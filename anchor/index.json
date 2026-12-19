@@ -1,6 +1,6 @@
 {
  "schema": "rapp-spec-chain-index/1",
- "generated_utc": "2026-12-10T17:46:55.000Z",
+ "generated_utc": "2026-10-07T21:19:01.000Z",
  "canonical_repository": "https://github.com/kody-w/rapp-1",
  "canonical_ref": "refs/heads/main",
  "chain_path": "anchor/chain.jsonl",
@@ -27,8 +27,8 @@
  "head": {
   "seq": 22,
   "revision": "rev-22",
-  "frame_hash": "327a5426610a3989553f5c76fbad293b8cda5b6cc2faacc0cbf50cba216cde94",
-  "payload_hash": "d7086bbbcf3112e19f9afce243f8e7052fa449b18293bf620292541ce6ba80bd",
+  "frame_hash": "302d463ba501b917efd263ae9a12114ac3fdaf92e215c2a257b34361ad608c75",
+  "payload_hash": "b49a24a76bdf69796be6f0a9fd8d65b960f6204311d1c8170b4e0676f400ba6d",
   "normative_sha256": "e81e20ba9402ee96422f73e9ef737eba100264155c8f77521600766be8fb21e9",
   "normative_bytes": 89846
  },
@@ -212,9 +212,9 @@
   {
    "seq": 22,
    "revision": "rev-22",
-   "frame_hash": "327a5426610a3989553f5c76fbad293b8cda5b6cc2faacc0cbf50cba216cde94",
-   "payload_hash": "d7086bbbcf3112e19f9afce243f8e7052fa449b18293bf620292541ce6ba80bd",
-   "object_path": "anchor/frames/327a5426610a3989553f5c76fbad293b8cda5b6cc2faacc0cbf50cba216cde94.json",
+   "frame_hash": "302d463ba501b917efd263ae9a12114ac3fdaf92e215c2a257b34361ad608c75",
+   "payload_hash": "b49a24a76bdf69796be6f0a9fd8d65b960f6204311d1c8170b4e0676f400ba6d",
+   "object_path": "anchor/frames/302d463ba501b917efd263ae9a12114ac3fdaf92e215c2a257b34361ad608c75.json",
    "payload_profile": "rapp-spec-revision/1"
   }
  ]
