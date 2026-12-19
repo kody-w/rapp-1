@@ -106,9 +106,22 @@ readers ignore their payload semantics but retain ordinary chain checks.
 The reference delegates their signatures and ownership rules to the
 succession reader; a present invalid signature is never ignored.
 
-The one lens is `shape_lens.perform(object, params)`.
+A lens is an agent.py in the ordinary RAPP agent shape: a description, a
+JSON-Schema parameter block in which every field is described, and `perform`.
+It is **designed freedom with the chaos that freedom brings rejected**. The
+caller (a person, a process or a model) holds the freedom: its parameters are
+the mutation, chosen from whatever context it has loaded, and may carry whole
+documents of the frame. `perform` holds the rejection: it applies exactly the
+caller's parameters and **MUST** make sure the resulting object is viable with
+that input, by deterministic checks, refusing with a reason and appending
+nothing when it is not. The caller has to get it right before the frame
+accepts it. A lens never invents the mutation itself and never repairs a
+caller's choice into something the caller did not choose.
+
+The one lens of this profile is `shape_lens.perform(object, params)`.
 It **MUST** be pure: no model, clock, randomness, network, filesystem,
-or hidden carried state. It returns a new object without mutating its input.
+or hidden carried state, so that every accepted tile replays. A model's
+creativity enters only as the caller's recorded parameters. It returns a new object without mutating its input.
 Invalid input **MUST** be refused, never repaired and appended as success.
 Its four actions are:
 
@@ -144,7 +157,7 @@ is pinned; a name or URL alone never selects executable behavior.
 `params` records exactly the caller's JSON object.
 `params_hash` **MUST** equal `H("rapp/1:particle", params)`.
 This bounded device lens has no slush or lease: both fields are exactly null.
-`caller` is exactly `{kind, name}`, with `kind` `person` or `process` and
+`caller` is exactly `{kind, name}`, with `kind` `person`, `process` or `model` and
 a nonempty name. This is a local attribution claim, not a verified signature.
 
 A verifier **MUST** reproduce every tile through its recorded lens from

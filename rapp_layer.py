@@ -136,7 +136,7 @@ def validate_tile(payload: dict, base: Optional[dict] = None, *,
     require(payload["slush_in"] is None, "tile.slush_in: this lens has no carried state")
     require(payload["lease"] is None, "tile.lease: device-local stream is unleased")
     caller = exact_keys(payload["caller"], {"kind", "name"}, "tile.caller")
-    require(caller["kind"] in ("person", "process"), "tile.caller.kind: unsupported caller")
+    require(caller["kind"] in ("person", "process", "model"), "tile.caller.kind: unsupported caller")
     require(isinstance(caller["name"], str) and bool(caller["name"]),
             "tile.caller.name: expected nonempty string")
     if base is not None:
