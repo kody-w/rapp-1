@@ -50,7 +50,7 @@ domain-separated hash, one mint-once identity, one eleven-key event envelope, on
 and one package format. Two independent implementations that follow this document
 produce byte-identical artifacts with no out-of-band agreement. The normative text of
 record is the append-only specification chain published by the author; this document
-is a stable, archival rendering of it: revision rev-21, chain frame 0d9ec0d73e99a740cebc47e4f63b5731478afc3a80ba03894300243093c74c58, normative
+is a stable, archival rendering of it: revision rev-22, chain frame 302d463ba501b917efd263ae9a12114ac3fdaf92e215c2a257b34361ad608c75, normative
 SHA-256 e81e20ba9402ee96422f73e9ef737eba100264155c8f77521600766be8fb21e9. Any later revision supersedes this rendering; the chain, not
 this document, says which is current.
 
