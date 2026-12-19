@@ -38,9 +38,9 @@
       "human_name": "RAPP Layer",
       "parent": "rapp/1",
       "spec_path": "protocols/rapp-layer/1/SPEC.md",
-      "spec_sha256": "623a02ea7547b65dac8b11c2b89771103b26ae4d0c623960696fc561de4f74d3",
+      "spec_sha256": "320c04ba09fbe6ebe95cfe86a422432c52c3bd08512117d66e8a9dd2403319fc",
       "schema_path": "protocols/rapp-layer/1/schema.json",
-      "schema_sha256": "1eb7400125f1ff3870be32bcd9f8a6404475a55afd1280db6edf5f7ecdd1e7af",
+      "schema_sha256": "08b6739706343483d60a0ae8ac2bc1ed336fea6d6568f05ad129dc15eada4149",
       "conformance": "layer_conformance.py"
     },
     {

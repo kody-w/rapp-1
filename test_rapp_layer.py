@@ -225,11 +225,16 @@ class RappLayerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "plain Grail"):
             L.ShapeChain(self.rebuild(frames))
 
-    def test_only_null_slush_and_lease_and_host_callers(self):
+    def test_only_null_slush_and_lease_and_known_callers(self):
         for key, value in (("slush_in", {}), ("lease", "claimed"),
-                           ("caller", {"kind": "model", "name": "unverified"})):
-            with self.subTest(key=key), self.assertRaises(ValueError):
+                           ("caller", {"kind": "robot", "name": "unverified"}),
+                           ("caller", {"kind": "model", "name": ""})):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 L.validate_tile(dict(self.frames[1]["payload"], **{key: value}))
+
+    def test_a_model_may_be_the_caller(self):
+        # Designed freedom, rejected chaos: a model fills the parameters; the pure lens and replay still decide.
+        L.validate_tile(dict(self.frames[1]["payload"], caller={"kind": "model", "name": "claude"}))
 
     def test_load_jsonl_and_strict_duplicate_key_refusal(self):
         with tempfile.TemporaryDirectory() as directory:
